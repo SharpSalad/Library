@@ -7,3 +7,16 @@ Coordinates
 2D: units are pixels, the origin is top-left, and Y points down.
 
 Project Structure
+
+Raycasting
+
+coroutines, timeline, tweaning
+
+terrain solution
+
+procedural animation
+
+audio
+
+vfx
+
