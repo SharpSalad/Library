@@ -1,6 +1,6 @@
 # Godot Project Structure
 
-Companion to `godot-primer.md`. This explains how to organize a Godot project so it stays manageable as it grows. Shortcuts are given macOS first, then Windows/Linux.
+Companion to `godot-primer.md`. This explains how to organize a Godot project so it stays manageable as it grows.
 
 ---
 
