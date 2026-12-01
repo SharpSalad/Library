@@ -1,21 +1,30 @@
 # Godot Scripting Deep Dive
 
-Companion to `godot-primer.md` (section 4). Assumes Godot 4.x. Every concept is explained where it first appears.
+Last reviewed: 2026-12-01
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — the node/scene model and essential GDScript overview.
+- [Godot tips](godot-tips.md) — editor workflow and practical reminders.
+- [State machines](godot-state-machines.md) — organizing behavior into explicit states.
+
+
+Companion to [Godot Primer](godot-primer.md) (section 4). Assumes Godot 4.x. Each concept is briefly explained when introduced.
 
 ## 1. GDScript fundamentals
 
 ### Variables, constants, and types
 
 ```gdscript
-var health = 100            # dynamically typed: can later hold anything
-var speed: float = 6.0      # statically typed: editor/engine enforce it
+var health: Variant = 100   # dynamic type: can hold values of different types later
+var speed: float = 6.0      # static type: assignments must be compatible with float
 var jump := 5.0             # ":=" infers the type from the value (float here), then locks it
 const MAX_HEALTH = 100      # constant: cannot change, evaluated at load time
 ```
 
-**Why type things?** Typed code gets autocomplete, catches mistakes while you type (not when the game crashes), and runs measurably faster because the engine can skip runtime type checks.
+**Why type things?** Types give the editor better autocomplete and let the parser catch many incompatible assignments before you run the game. Typed code can also be faster in some cases, but do not assume a measurable speedup without profiling.
 
-Common built-in types: `int`, `float`, `bool`, `String`, `Vector2`, `Vector3` (a group of 2 or 3 floats, used for positions, directions, velocities), `Array`, `Dictionary`, `Color`, `NodePath`.
+Common built-in types: `int`, `float`, `bool`, `String`, `Vector2`, `Vector3` (a group of 2 or 3 floats, used for positions, directions, velocities), `Array`, `Dictionary`, `Color`, `NodePath`, and `Variant` (a value that can hold different types).
 
 ### Typed collections
 
@@ -54,6 +63,7 @@ Indentation (tabs by default) defines blocks, as in Python.
 ```gdscript
 func take_damage(amount: int, source: Node = null) -> void:
     health -= amount
+    # `source` may be null when damage has no specific origin.
 ```
 
 `-> void` means "returns nothing". `source: Node = null` is a parameter with a default value, so callers may omit it.
@@ -100,7 +110,7 @@ Beyond the ones in the primer:
 
 - **`_init()`:** runs when the object is *constructed*, before it is in the tree. Children and the scene tree are not available. Use `_ready()` for almost everything.
 - **`_enter_tree()` / `_exit_tree()`:** fire when the node joins or leaves the tree. `_enter_tree` runs parent-first (opposite of `_ready`), `_exit_tree` is where you clean up connections to things outside your scene.
-- **`_ready()`:** once per time the node enters the tree *the first time* (not again if you remove and re-add it, unless you call `request_ready()`).
+- **`_ready()`:** called after this node and its children enter the tree. By default it runs only once for that node; removing and re-adding it does not run `_ready()` again unless you call `request_ready()` first.
 - **`_process(delta)` vs `_physics_process(delta)`:** see primer. Rule of thumb: movement and collision in physics, camera smoothing/animation/UI in process.
 - **`_input(event)` / `_unhandled_input(event)` / `_unhandled_key_input(event)`:** input flows through these in order; the first to mark the event handled stops it.
 - **`_notification(what)`:** low-level hook for engine events (e.g. `NOTIFICATION_WM_CLOSE_REQUEST`, `NOTIFICATION_PAUSED`).
@@ -236,13 +246,18 @@ Bad uses: dumping everything global. Overuse makes code tangled and hard to test
 ```gdscript
 class_name Enemy
 extends CharacterBody3D
-func take_damage(n: int) -> void: ...
+
+var health := 10
+
+func take_damage(n: int) -> void:
+    health -= n
 ```
 
 ```gdscript
 extends Enemy               # Goblin inherits everything from Enemy
+
 func take_damage(n: int) -> void:
-    super(n)                # call the parent's version, then add behavior
+    super(n)                # call Enemy.take_damage(n) before adding behavior
     play_hurt_sound()
 ```
 
@@ -254,9 +269,9 @@ Scenes can also inherit (New Inherited Scene). **Composition** (small child node
 if body.has_method("take_damage"):
     body.take_damage(10)
 if body is Enemy:           # type check
-    (body as Enemy).alert() # cast
+    body.alert()            # body is narrowed to Enemy inside this branch
 if body.is_in_group("enemies"):
-    ...
+    print("An enemy entered the area")
 ```
 
 This lets an `Area3D` hit anything that *can* take damage without knowing its exact class.

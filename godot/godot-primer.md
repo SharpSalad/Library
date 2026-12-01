@@ -1,5 +1,14 @@
 # Godot Primer (for someone coming from Unreal)
 
+Last reviewed: 2026-12-01
+
+## Related notes
+
+- [GDScript deep dive](godot-scripting-deep-dive.md) — language, callbacks, signals, and scene instancing.
+- [Godot tips](godot-tips.md) — editor workflow and quick reminders.
+- [Project structure](godot-project-structure.md) — organizing scenes and files.
+
+
 I'm assuming Godot 4.x. Everything below is stable across the 4.x versions.
 
 ## 1. The core mental model: Nodes, Scenes, the SceneTree
@@ -121,7 +130,7 @@ Physics objects are nodes, with 2D and 3D versions of each:
 
 A body has no shape on its own. It needs a **CollisionShape** child node that holds a Shape resource (capsule, box, etc.). The editor shows a warning icon until you add one.
 
-**Layers and masks:** each body has a *layer* (what I am) and a *mask* (what I collide with or detect). A collides with B if A's mask includes B's layer.
+**Layers and masks:** each body has a *layer* (what I am) and a *mask* (what I want to detect). A can detect B when A's mask includes one of B's layers; configure reciprocal masks if both sides need to detect each other.
 
 ## 9. Coordinates
 

@@ -1,15 +1,23 @@
 # Godot Tips
 
-Short, practical habits. Longer explanations live in the topic files: `godot-primer.md`, `godot-scripting-deep-dive.md`, `godot-state-machines.md`, `godot-animation.md`, `godot-camera.md`, `godot-ui.md`, `godot-save-load-export.md`, `godot-ai.md`, `godot-gameflow.md`.
+Last reviewed: 2026-12-01
 
-**Shortcut notation:** macOS first, then Windows/Linux. `Cmd` (⌘) on Mac is `Ctrl` on Windows. `Option` (⌥) on Mac is `Alt` on Windows. Example: `Cmd+S` / `Ctrl+S`.
+## Related notes
+
+- [Primer](godot-primer.md) and [Scripting deep dive](godot-scripting-deep-dive.md) — Godot concepts and GDScript explained.
+- [State machines](godot-state-machines.md) — structuring behavior.
+- [Animation](godot-animation.md), [Camera](godot-camera.md), [UI](godot-ui.md), [Save/load/export](godot-save-load-export.md), [AI](godot-ai.md), and [Game flow](godot-gameflow.md) — focused topic guides.
+
+Short, practical habits. Longer explanations live in those topic notes.
+
+**Shortcut notation:** macOS first, then Windows/Linux. `Cmd` (⌘) on Mac corresponds to `Ctrl` on Windows/Linux, and `Option` (⌥) corresponds to `Alt`. For example, `Cmd+S` / `Ctrl+S`. Bindings can vary by Godot version and editor settings; verify them in **Editor → Editor Settings → Shortcuts**.
 
 ## Editor shortcuts
 
 | macOS | Windows / Linux | What it does |
 |---|---|---|
-| `Cmd+B` | `F5` | Run the project (main scene). `F5` also works on Mac |
-| `Cmd+R` | `F6` | Run the **currently open** scene, great for testing in isolation. `F6` also works on Mac |
+| `F5` | `F5` | Run the project (main scene) on either platform |
+| `F6` | `F6` | Run the **currently open** scene, great for testing in isolation |
 | `Cmd+D` | `Ctrl+D` | Duplicate the selected node(s) |
 | `Cmd+A` | `Ctrl+A` | Add a child node to the selected node (Scene dock) |
 | `Enter` (Finder-style) or `F2` | `F2` | Rename the selected node |
@@ -42,16 +50,16 @@ Short, practical habits. Longer explanations live in the topic files: `godot-pri
 
 ## Scripting habits
 
-- **Type your variables** (`var speed: float`, `var dir := Vector3.ZERO`). You get autocomplete and earlier errors.
+- **Use types** (`var speed: float`, `var dir := Vector3.ZERO`) for better editor hints and earlier type-error feedback. See [GDScript types](godot-scripting-deep-dive.md#1-gdscript-fundamentals).
 - **Use `print()` freely while learning**, and `print_debug()` for the file and line. Remove noise later.
 - **`push_warning()` and `push_error()`** show up in the debugger with stack traces, better than plain print for real problems.
 - **`assert(condition, "message")`** documents assumptions; it triggers in debug builds only.
 - **Never hard-code input keys.** Use Input Map actions.
-- **Put movement in `_physics_process`, visuals in `_process`.**
-- **Multiply by `delta`** whenever you change something per second (speed, rotation, timers).
+- **Put collision-based movement in `_physics_process`, visuals in `_process`.** See the [callback overview](godot-scripting-deep-dive.md#3-the-full-callback-set).
+- **Multiply per-second changes by `delta`** (speed, rotation, timers) so they do not depend on frame rate. See [frame-time math](godot-scripting-deep-dive.md#7-math-you-will-use-constantly).
 - **Prefer signals over polling.** Don't check every frame if something can announce when it changes.
-- **Use `@export` for tuning values** so you can tweak them in the Inspector, even while the game runs.
-- **Use `class_name`** on scripts you reference from many places.
+- **Expose tuning values with `@export`** to edit them in the Inspector; see [annotations](godot-scripting-deep-dive.md#2-annotations-the--keywords).
+- **Use `class_name`** when a script should have a globally recognized type; see [class names](godot-scripting-deep-dive.md#1-gdscript-fundamentals).
 
 ## Live tweaking
 
@@ -63,7 +71,7 @@ Short, practical habits. Longer explanations live in the topic files: `godot-pri
 ## Debugging workflow
 
 1. **Read the red error text.** It names the script, the line, and often the cause.
-2. A `Nil` error ("Invalid access to property on a base object of type 'Nil'") means a variable is empty: a wrong node path, a node not yet in the tree, or a missing export assignment.
+2. A `Nil` error ("Invalid access to a property on a base object of type 'Nil'") means a variable is empty: a wrong node path, a node not yet in the tree, or a missing export assignment.
 3. **Click a breakpoint margin** (the dot left of a line number) to pause there and inspect variables in the Debugger.
 4. Use the **Profiler** and **Monitors** tabs in the Debugger to check frame time, memory and node counts before guessing about performance.
 5. A growing **Object count / Orphan nodes** number means you create nodes but never free them. Use `queue_free()`.
@@ -95,15 +103,15 @@ res://
 
 ## Performance reminders
 
-- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame.
-- Turn off processing on nodes that don't need it: `set_process(false)`.
-- Use **`MultiMeshInstance`** for thousands of identical objects (grass, bullets).
+- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See the [node-reference guide](godot-scripting-deep-dive.md#4-finding-and-referencing-nodes-safely).
+- Turn off processing on nodes that do not need it: `set_process(false)` stops per-frame `_process` callbacks.
+- Use **`MultiMeshInstance3D`** (or `MultiMeshInstance2D` in 2D) for thousands of identical objects, such as grass or repeated effects.
 - Reuse (pool) frequently spawned objects instead of instancing and freeing every time.
 - Profile first. Measure the problem before optimizing.
 
 ## Learning and ecosystem
 
-- **The in-editor help:** press `F1` (on Mac, `Cmd+Shift+?` or the Help menu if F1 is captured by the OS) or `Cmd/Ctrl+Click` a class name to open the offline class reference.
+- **The in-editor help:** press `F1` (or open Help if your OS captures it), or use `Cmd+Click` / `Ctrl+Click` on a class name to open its offline class reference.
 - **Official docs:** docs.godotengine.org. Pick the version that matches your editor.
 - **Asset Library** (the AssetLib tab in the editor) for plugins and demos. Read a plugin's code before trusting it.
 - **Official demo projects** (`godot-demo-projects` on GitHub) show idiomatic examples of nearly every feature.
