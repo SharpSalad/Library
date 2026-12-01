@@ -78,6 +78,7 @@ func _physics_process(delta: float) -> void:
 
 - **`$MeshInstance3D`:** shorthand for `get_node("MeshInstance3D")`, a path relative to this node.
 - **`@onready`:** delays a variable's assignment until just before `_ready`. This is needed because children don't exist yet when the script is first constructed.
+- **Cache node references:** use `@onready var` for nodes used repeatedly instead of calling `get_node()` or `$` inside `_process()`. Each lookup resolves a path through the scene tree; `@onready` resolves it once when the node is ready.
 
 **Typing** is optional (`var x: float`, or `var x := 5.0` to infer it). Use it, because it gives you autocomplete, earlier errors and faster code.
 
