@@ -10,16 +10,23 @@ Related notes: [UI and pausing](godot-ui.md), [saving](godot-save-load-export.md
 
 Unreal gives you a ready-made framework: GameMode, GameState, PlayerController, Pawn, PlayerState, HUD, GameInstance. Godot gives you **none of that**. There is only the SceneTree and nodes. This is freeing, but a new project with no structure turns into spaghetti: the player reaches into the HUD, the HUD reaches into the level, everything reaches into everything.
 
-## 2. A small framework (add only what you need)
+**Gameflow** is the question "how does the game move between states and who owns what?": boot, main menu, loading, playing, paused, game over, next level. This file proposes a small, sturdy framework you can copy, with Unreal equivalents so you can map your existing mental model.
 
-| Godot piece | Responsibility | Unreal equivalent |
-|---|---|---|
-| **Main scene** | The persistent root that swaps levels/menus; optional for tiny games | GameInstance + part of GameMode |
-| **Level scene** | One playable map, its environment and rules | Level + GameMode |
-| **Player scene** | The player character and its input | Pawn + PlayerController |
-| **UI scene** | HUD, menus, pause | HUD + UMG |
-| **Autoloads** | Global state, events, audio, saves | GameInstance / Subsystems |
-| **Resources** | Data assets: weapons, enemies, dialogue | DataAssets |
+## 2. Unreal to Godot mapping
+
+| Unreal | Godot equivalent |
+|---|---|
+| GameInstance | An **autoload** (e.g. `Game`) that lives for the whole run |
+| GameMode | A script on the **level's root node** (rules for this level) |
+| GameState | A node/autoload holding shared match data (score, wave) |
+| PlayerController | A separate node/script that turns input into commands (optional) |
+| Pawn / Character | The **Player scene** (`CharacterBody3D`) |
+| PlayerState | Data on the player or a `Resource` |
+| HUD / UMG | A `CanvasLayer` scene (see `godot-ui.md`) |
+| Level / Map | A scene (`.tscn`) |
+| Subsystems | Autoloads |
+| Gameplay Tags | Groups, enums, `StringName` constants |
+| Event Dispatchers | Signals |
 
 You do not need all of these. Add a piece only when a real problem asks for it.
 
@@ -56,6 +63,65 @@ Keep this list short. Four is plenty for most games.
 ## 4. The Game autoload: a top-level state machine
 
 The game itself has states, and it is the same pattern as `godot-state-machines.md`, one level up.
+
+```gdscript
+# game.gd (autoload named "Game")
+extends Node
+
+enum State { BOOT, MENU, LOADING, PLAYING, PAUSED, GAME_OVER }
+
+signal state_changed(old_state: State, new_state: State)
+
+var state: State = State.BOOT
+
+func change_state(new_state: State) -> void:
+    if new_state == state:
+        return
+    var old := state
+    state = new_state
+    get_tree().paused = (new_state == State.PAUSED)
+    state_changed.emit(old, new_state)
+```
+
+Other nodes react to `state_changed`. The HUD shows the pause menu when the state becomes `PAUSED`; the audio manager swaps music. Nobody needs a reference to anybody else. Setting `get_tree().paused` in one place avoids the classic bug of the game being paused with no way to unpause (see Pausing in `godot-ui.md`).
+
+## 5. Loading and switching levels
+
+```gdscript
+# In Main (main.gd)
+@onready var world: Node = $World
+var current_level: Node
+
+func load_level(path: String) -> void:
+    if current_level:
+        current_level.queue_free()          # remove the old level safely
+        await current_level.tree_exited     # wait until it is really gone
+    var packed: PackedScene = load(path)
+    current_level = packed.instantiate()
+    world.add_child(current_level)
+```
+
+- `PackedScene` is the resource type for a `.tscn` file; `instantiate()` makes a live copy.
+- `await current_level.tree_exited` pauses this function until the old level is out of the tree, so two levels never coexist for a frame.
+- **Fade transition:** tween an overlay's alpha to 1, switch the level, then tween it back to 0. Use `await` on the tween's `finished` signal.
+
+### Loading big scenes without freezing
+
+`load()` blocks the game while it reads the file. For large levels use threaded loading:
+
+```gdscript
+ResourceLoader.load_threaded_request(path)
+# later, in _process, poll:
+var progress := []
+var status := ResourceLoader.load_threaded_get_status(path, progress)
+if status == ResourceLoader.THREAD_LOAD_LOADED:
+    var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+```
+
+`progress[0]` is a 0 to 1 value for a loading bar. You only need this for big levels; skip it in early development.
+
+## 6. The level as GameMode
+
 Each level has a root script that defines *this level's rules*: spawn the player, start waves, detect victory. That replaces Unreal's GameMode.
 
 ```
@@ -87,61 +153,76 @@ func _on_player_died() -> void:
     Game.change_state(Game.State.GAME_OVER)
 ```
 
-- **Anything that must survive a reload** (score, progress) must live outside the level: in the `Game` autoload or a saved resource.
+This is also the benefit of the **macOS Cmd+R / Windows/Linux F6** run-current-scene workflow: because the level spawns its own player, you can press run on any level and it works in isolation, with no menu needed.
 
-## 5. State machine sketch
+## 7. Communication rules (so it does not become spaghetti)
 
-A game-level state machine can coordinate transitions without making each scene responsible for the entire application. Keep state transitions explicit and make each state's entry/exit behavior easy to inspect.
+1. **Call down:** a parent calls functions on its children.
+2. **Signal up:** a child announces events; it never references its parent.
+3. **Events bus for distant nodes:** things in different scenes (player and HUD) talk through the `Events` autoload.
+4. **Data in Resources:** shared, inspectable data (stats, settings) lives in `.tres` files.
+5. **Autoloads for services, not for everything:** use them for things that are genuinely global and always present.
 
 ```gdscript
-enum State { MENU, PLAYING, PAUSED, GAME_OVER }
-var state := State.MENU
+# events.gd (autoload named "Events")
+extends Node
 
-func change_state(next_state: State) -> void:
-    if state == next_state:
-        return
-    state = next_state
-    match state:
-        State.MENU:
-            show_main_menu()
-        State.PLAYING:
-            start_or_resume_level()
-        State.PAUSED:
-            pause_tree()
-        State.GAME_OVER:
-            show_game_over()
+signal level_started(level: Node)
+signal player_health_changed(current: int, maximum: int)
+signal enemy_killed(enemy: Node)
+signal score_changed(new_score: int)
 ```
 
-Treat this as a sketch; adapt the state transitions to your game's requirements.
+```gdscript
+# anywhere: announce
+Events.enemy_killed.emit(self)
 
-## 6. Persistent scene tree
-
-A persistent scene can keep global UI and transitions alive while its World child is replaced:
-
-```
-Main (Node)
-├── World (Node)
-├── UI (CanvasLayer)
-└── Transition (CanvasLayer)
+# anywhere else: listen
+Events.enemy_killed.connect(_on_enemy_killed)
 ```
 
-The `Main` script owns the active world scene. The HUD can listen to events or receive explicit references; avoid making every level discover global nodes through hard-coded paths.
+**Trade-off:** an event bus decouples nodes, but if overused it hides who depends on what. Prefer a direct signal when two nodes are in the same scene; use the bus across scene boundaries.
 
-## 7. Scene transitions
+## 8. Player: input and character separation
 
-Use a direct scene change for small projects. For transitions, load the next packed scene, show a fade/loading UI if needed, then install it. Manage pausing deliberately and ensure a newly installed scene is not left paused accidentally.
+For a single-player game, keep input handling inside the Player scene. If you later want AI control, replays or local multiplayer, split it:
 
-## 8. Pause and restart
+- **Input source** (reads keyboard/gamepad, or an AI): produces `move_dir`, `jump_pressed`.
+- **Character** (physics body): consumes those values and moves.
 
-Use `get_tree().paused` for a whole-tree pause and set the pause menu's process mode so it continues to process while the rest of the tree is paused. Before a restart or scene replacement, restore the tree's intended pause state.
+That is Unreal's PlayerController/Pawn split, and it is how an enemy can reuse the same movement code as the player (see `godot-ai.md`). Do not build it on day one; build it when you need a second kind of controller.
 
-## 9. Signals and the event bus
+## 9. Game data and run state
 
-Prefer direct references for tightly owned objects and signals for communication up or across unrelated branches. An autoload event bus can reduce coupling, but should contain signals rather than turning into a general-purpose service locator. Disconnect long-lived listeners from short-lived objects when necessary.
+Separate data by lifetime:
 
-## 10. Save and persistent state
+| Lifetime | Example | Where |
+|---|---|---|
+| Forever (across runs) | Settings, unlocks | `ConfigFile` / save file |
+| One run | Score, lives, inventory | `Game` autoload or a `RunData` Resource |
+| One level | Enemies alive, timer | The level script |
+| One object | Health | The node itself |
 
-Separate per-run state from level-local state. Values that must survive level reloads belong in a deliberate owner such as the `Game` autoload or save system. See [saving](godot-save-load-export.md) for persistence and export considerations.
+A `RunData` resource keeps run state in one typed, saveable object:
+
+```gdscript
+class_name RunData
+extends Resource
+
+@export var score := 0
+@export var lives := 3
+@export var current_level := 1
+```
+
+Start a new run with `Game.run = RunData.new()`, and saving becomes saving one resource (mind the security caveat in `godot-save-load-export.md`).
+
+## 10. Pause, game over, restart
+
+- **Pause:** `get_tree().paused = true`, and set the pause menu's **Process Mode** to *When Paused* so it still runs.
+- **Game over:** change `Game` state, show a screen, offer retry or menu.
+- **Restart a level:** `get_tree().reload_current_scene()` re-instantiates the current scene from disk, resetting everything in it. If you use a persistent Main scene, call your own `load_level()` with the same path.
+- **Quit:** `get_tree().quit()`. On the web this does nothing useful, so hide the button on web builds with `OS.has_feature("web")`.
+- **Anything that must survive a reload** (score, progress) must live outside the level: in the `Game` autoload or a saved resource.
 
 ## 11. Suggested build order
 
