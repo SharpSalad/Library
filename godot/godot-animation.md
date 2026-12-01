@@ -63,13 +63,17 @@ Track types:
 ```gdscript
 @onready var anim: AnimationPlayer = $AnimationPlayer
 
-anim.play("open")
-anim.play_backwards("open")   # reuse the same animation to close
-anim.stop()
-anim.speed_scale = 2.0        # global playback speed
+func play_open_animation() -> void:
+    anim.speed_scale = 2.0        # global playback speed
+    anim.play("open")
+    await anim.animation_finished # pause this function until it ends
+    print("done")
 
-await anim.animation_finished # pause this function until it ends
-print("done")
+func close_animation() -> void:
+    anim.play_backwards("open")   # reuse the same animation to close
+
+func stop_animation() -> void:
+    anim.stop()
 ```
 
 `await` suspends only the current function, not the game. See the scripting deep-dive.

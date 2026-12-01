@@ -131,7 +131,8 @@ Register it in Project Settings -> Globals (Autoload) as `Audio`. (See `godot-ga
 The same sample over and over sounds fake. Use **`AudioStreamRandomizer`** (a resource): add several streams, set random pitch and volume ranges, assign it as a player's Stream. Each `play()` picks a variation. Or do it in code:
 
 ```gdscript
-player.pitch_scale = randf_range(0.92, 1.08)
+func randomize_pitch(player: AudioStreamPlayer) -> void:
+    player.pitch_scale = randf_range(0.92, 1.08)
 ```
 
 ---

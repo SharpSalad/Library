@@ -110,12 +110,17 @@ func load_level(path: String) -> void:
 `load()` blocks the game while it reads the file. For large levels use threaded loading:
 
 ```gdscript
-ResourceLoader.load_threaded_request(path)
-# later, in _process, poll:
-var progress := []
-var status := ResourceLoader.load_threaded_get_status(path, progress)
-if status == ResourceLoader.THREAD_LOAD_LOADED:
-    var packed := ResourceLoader.load_threaded_get(path) as PackedScene
+var loading_path: String
+
+func begin_loading(path: String) -> void:
+    loading_path = path
+    ResourceLoader.load_threaded_request(loading_path)
+
+func _process(_delta: float) -> void:
+    var progress := []
+    var status := ResourceLoader.load_threaded_get_status(loading_path, progress)
+    if status == ResourceLoader.THREAD_LOAD_LOADED:
+        var packed := ResourceLoader.load_threaded_get(loading_path) as PackedScene
 ```
 
 `progress[0]` is a 0 to 1 value for a loading bar. You only need this for big levels; skip it in early development.
@@ -242,17 +247,4 @@ A sequence that keeps you playable at every step. Do not build the framework bef
 
 ## 12. Where the files go
 
-Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout and explanations in [Godot Project Structure](godot-project-structure.md): keep `main.tscn` in a main-scene feature folder alongside its script; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. `godot-project-structure.md` owns the layout; this note owns the scene lifecycle and responsibilities. Godot does not require these names, so adapt the source-of-truth example consistently rather than maintaining two competing trees.
-
-## 13. Common pitfalls
-
-1. **Building the whole framework first.** Make the character feel good before architecting menus.
-2. **Everything in autoloads.** They become a global junk drawer.
-3. **Level referencing the HUD (or vice versa) by node path.** Use signals or the event bus.
-4. **Run state stored inside the level**, then lost on restart.
-5. **Forgetting to unpause** before changing scene, so the next scene starts frozen.
-6. **Pause menu also paused** (Process Mode left on Inherit).
-7. **Signals connected to autoloads and never disconnected** from freed nodes. Disconnect in `_exit_tree`, or connect with objects that live as long as the autoload.
-8. **Relying on node order in the tree** for logic. Use explicit references or groups.
-9. **Testing only from the main menu.** Make every level runnable alone with macOS Cmd+R / Windows/Linux F6 so iteration stays fast.
-10. **Not exporting until the end.** Paths, case sensitivity and `user://` behave differently in an exported build.
+Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout and explanations in [Godot Project Structure](godot-project-structure.md): keep `main.tscn` in a main-scene feature folder alongside its script; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. `godot-project-structure.md` owns the layout; this note owns the scene-flow design.

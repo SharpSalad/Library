@@ -77,11 +77,12 @@ Explanation of the smoothing line: `lerp(a, b, t)` moves a fraction `t` of the w
 With a tilted camera that can rotate, "up" input should mean "away from the camera", not world -Z. Rotate the input by the camera's yaw:
 
 ```gdscript
-var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-var yaw := $"../CameraRig".global_rotation.y
-var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
-velocity.x = dir.x * speed
-velocity.z = dir.z * speed
+func _physics_process(_delta: float) -> void:
+    var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    var yaw := $"../CameraRig".global_rotation.y
+    var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+    velocity.x = dir.x * speed
+    velocity.z = dir.z * speed
 ```
 
 `rotated(axis, angle)` spins a vector around an axis. Using `Vector3.UP` (the Y axis) rotates the input on the ground plane only.

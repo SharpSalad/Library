@@ -1,34 +1,24 @@
-# Godot Procedural Animation
+# Godot Procedural Animation: Bob, Spring, Lean and Look-at
 
-Companion to `godot-animation.md`. **Procedural animation** means motion computed by code at runtime instead of authored as keyframes. It reacts to the world: feet land on uneven ground, a head turns to look at something, a tail trails behind. Unreal equivalents: **Control Rig**, **IK Rig**, **Look At / Two Bone IK** nodes. Shortcuts are macOS first, then Windows/Linux.
+Companion to [animation](godot-animation.md) and [coroutines / tweening](godot-coroutines-tweening.md). These techniques create secondary motion in code without authored keyframes. Godot 4.x.
 
-Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
-
-
-**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
-
-Related notes: [authored animation](godot-animation.md), [raycasting](godot-raycasting.md), and [coroutines and tweening](godot-coroutines-tweening.md).
-
----
+Last reviewed: 2026-12-01.
 
 ## 1. When to use it
 
-| Authored (AnimationPlayer) | Procedural (code) |
-|---|---|
-| Attacks, emotes, cutscenes | Foot placement on slopes |
-| Fixed, art-directed motion | Look-at, aiming |
-| Predictable | Secondary motion (tails, cloth-like, antennae) |
-| | Anything that must adapt to the world |
+Use procedural motion for small, *continuous* effects: floating pickups, character breathing, a lagging tail, foot placement, look-at aiming. Use **AnimationPlayer** for authored sequences and a **Tween** for one-shot transitions (see the related notes above).
 
-Most games **mix both**: authored base animation plus a procedural layer on top.
+The core ingredients are:
 
----
+- `sin(time)` for loops.
+- `lerp` / `lerp_angle` for smoothing.
+- Springs for elastic response.
+- Bone transforms for aiming or secondary motion.
 
-## 2. Simple procedural motion with math
+## 2. Oscillation and bob
 
-The cheapest techniques need no skeleton at all.
+`sin` goes from -1 to 1. Multiply to set amplitude and input frequency:
 
-### Sine wave bobbing
 ```gdscript
 var time := 0.0
 func _process(delta: float) -> void:
@@ -38,17 +28,20 @@ func _process(delta: float) -> void:
 `sin` outputs -1 to 1 smoothly. Multiply the input to change speed, multiply the output to change size. Use for floating pickups, idle breathing, hovering enemies.
 
 ### Squash and stretch
+
 Scale on one axis while compensating on another so volume feels preserved:
 ```gdscript
-var s := 1.0 + velocity.y * 0.002
-scale = Vector3(1.0 / s, s, 1.0 / s)
+func _process(_delta: float) -> void:
+    var s := 1.0 + velocity.y * 0.002
+    scale = Vector3(1.0 / s, s, 1.0 / s)
 ```
 
 ### Procedural walk bob and lean
 Tilt the body toward the movement direction:
 ```gdscript
-var target_tilt := -velocity.x * 0.02
-rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
+func _process(delta: float) -> void:
+    var target_tilt := -velocity.x * 0.02
+    rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
 ```
 `lerp_angle` interpolates angles correctly across the 360/0 wraparound (a plain `lerp` would spin the long way).
 
@@ -69,25 +62,14 @@ func update(target: Vector3, delta: float) -> void:
 	vel += force * delta
 	pos += vel * delta
 ```
-
-- Low damping = bouncy, long oscillation.
-- High damping = sluggish, no overshoot.
-- Critical damping (about `2 * sqrt(stiffness)`) is the fastest settle with no overshoot.
-
-This is a simulation, so keep `delta` stable; call from `_physics_process` for consistency.
+This is a spring-damper using acceleration. Larger `stiffness` snaps harder; larger `damping` settles faster. Keep `delta` small; for very stiff springs, use `_physics_process` or substeps to avoid instability.
 
 ---
 
-## 4. Skeleton basics (3D)
+## 4. AnimationTree and bones
 
-For skeletal characters you work with:
+For a character with imported animations, use `AnimationTree` for the main motion and layer small procedural adjustments on top. Skeleton bone indices are **not stable across imports**: look them up by name instead of hardcoding an index.
 
-- **`Skeleton3D`**: the bone hierarchy.
-- **`MeshInstance3D`** (skinned): the mesh deformed by bones.
-- **`AnimationPlayer` / `AnimationTree`**: drive the bones from authored clips.
-- **`BoneAttachment3D`**: a node that follows a bone (a sword in a hand).
-
-You can read and set bone poses in code:
 ```gdscript
 @onready var skel: Skeleton3D = $Armature/Skeleton3D
 var head: int = -1
@@ -105,34 +87,15 @@ func _process(_delta: float) -> void:
 	# Modify pose, then apply it to this Skeleton3D instance.
 	skel.set_bone_global_pose_override(head, pose, 1.0, true)
 ```
-(Method names and the preferred approach have changed between 4.x releases: see the next section for the modern route.)
+For a stable result, cache the index in `_ready()`. Bone poses are in skeleton space; convert transforms if the target is in world space.
+
+**Godot 4 note:** `Skeleton3D.set_bone_global_pose_override()` is deprecated in recent Godot 4 releases; use the current pose modification workflow for your exact minor version. Check the official docs.
 
 ---
 
-## 5. SkeletonModifier3D and built-in IK (Godot 4.3+)
+## 5. Foot placement with a ray
 
-**Inverse Kinematics (IK)** solves "given where the hand/foot should be, what angles do the joints need?", the opposite of normal animation (angles -> position).
-
-Godot 4.3 introduced **`SkeletonModifier3D`**, a node type placed as a child of `Skeleton3D` that adjusts the pose after animation runs. Built-in modifiers include:
-
-- **`LookAtModifier3D`**: make a bone (head, eyes) aim at a target.
-- **`SkeletonIK3D`** (older, still present): simple IK chain.
-- Newer IK modifiers (two-bone, chain, etc.) have been added in later releases: **check your version's class reference** (Help -> Search Help: `Cmd+Shift+F1`? the shortcut varies; use the Help menu to be safe).
-
-Basic workflow: add the modifier as a child of the `Skeleton3D`, set the bone name(s), assign a target `Node3D`, adjust influence. Move the target in code and the limb follows. Verify exact property names in your editor version, as this area evolves quickly.
-
----
-
-## 6. Foot placement (classic procedural technique)
-
-Goal: feet plant correctly on slopes and stairs.
-
-1. Cast a ray down from each foot (see [raycasting](godot-raycasting.md)) to find the ground point and normal.
-2. Move an **IK target** node to that point (plus a small foot-height offset).
-3. Let IK bend the leg to reach it.
-4. Lower the hips toward the lower foot so the leg doesn't overextend.
-5. Rotate the foot to match the ground normal (`Basis` from the normal).
-6. **Smooth** the targets with the exp-lerp from section 2 to avoid popping.
+Cast downward from each foot, then move it toward the floor hit. Query physics from `_physics_process` (see [raycasting](godot-raycasting.md)).
 
 ```gdscript
 func update_foot(target_node: Node3D, foot_pos: Vector3) -> void:
@@ -144,23 +107,29 @@ func update_foot(target_node: Node3D, foot_pos: Vector3) -> void:
 		target_node.global_position = target_node.global_position.lerp(
 			hit.position, 0.3)
 ```
+In a full character, blend this correction with the animation; do not replace the whole walk cycle. A `SkeletonIK3D` or a custom IK solver gives more natural knee bends than moving the foot alone.
 
 ---
 
-## 7. Procedural walking for creatures (spiders, robots)
+## 6. Wobble and noise
 
-Instead of an animation, decide *where each foot should be* and step when too far:
+A spring is periodic but not random. For irregular motion use `FastNoiseLite` sampled by time:
 
-1. Each leg has a **rest point** relative to the body.
-2. If the foot is farther than a threshold from its rest point, **step**: tween the foot to the new rest point along an arc (lift mid-step; see [coroutines and tweening](godot-coroutines-tweening.md)).
-3. Only let a leg step if its **neighbors are grounded**, so legs alternate.
-4. IK bends each leg to its foot target.
+```gdscript
+@export var noise: FastNoiseLite
+var t := 0.0
 
-The leg motion looks alive and adapts to any terrain with no authored walk cycle.
+func _process(delta: float) -> void:
+	t += delta
+	var wobble := noise.get_noise_1d(t * 2.0) * 0.05
+	rotation.z = wobble
+```
+
+Keep noise subtle; large random offsets look broken rather than organic.
 
 ---
 
-## 8. Look-at and aiming
+## 7. Look-at and aiming
 
 To turn a node toward a target:
 ```gdscript
@@ -168,15 +137,16 @@ look_at(target.global_position, Vector3.UP)   # snaps instantly; -Z faces target
 ```
 Smooth version:
 ```gdscript
-var dir := (target.global_position - global_position).normalized()
-var target_basis := Basis.looking_at(dir, Vector3.UP)
-basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
+func look_at_target(target: Node3D, delta: float) -> void:
+    var dir := (target.global_position - global_position).normalized()
+    var target_basis := Basis.looking_at(dir, Vector3.UP)
+    basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
 ```
 `slerp` (spherical interpolation) smoothly blends rotations. Limit the turn angle for realistic head tracking: clamp the angle so heads don't rotate 180 degrees.
 
 ---
 
-## 9. Ragdolls and physical animation
+## 8. Ragdolls and physical animation
 
 `PhysicalBone3D` nodes provide physics bodies that drive corresponding skeleton bones. In the Skeleton3D inspector choose **Create Physical Skeleton** to generate the physical-bone setup, then tune each generated body and joint. With Godot 4's explicit workflow, place a `PhysicalBoneSimulator3D` under the `Skeleton3D`; starting simulation on it activates the connected bones. A minimal death toggle is:
 ```gdscript
@@ -188,46 +158,15 @@ func die() -> void:
 func restore_pose() -> void:
 	physical_bones.physical_bones_stop_simulation()
 ```
-The path must match the scene tree and the skeleton must have correctly mapped physical bones, collision shapes, and joints. To simulate only selected bones, pass their bone names as an array of `StringName`s. Ragdolls need sensible masses, joint limits, collision layers, and collision exceptions; otherwise the body may explode, jitter, or collide with its own character. Confirm the precise setup against the class reference for your Godot 4 release.
+
+Use the exact method names from your Godot 4.x minor version; the PhysicalBoneSimulator3D API has changed over time.
 
 ---
 
-## 10. Procedural animation in 2D
+## 9. Common pitfalls
 
-- Bob, squash, and spring techniques above work on `Node2D` too.
-- **`Skeleton2D` + `Bone2D`** support cutout animation and 2D IK (`SkeletonModification2D` stack).
-- Trail effects with `Line2D`: add the node's position to its points each frame and drop old points.
-
----
-
-## 11. Layering with authored animation
-
-Order of evaluation matters:
-
-1. `AnimationTree` plays authored clips.
-2. `SkeletonModifier3D` nodes adjust the pose on top.
-3. Your code only moves **targets**, not bones directly.
-
-Moving bones directly in `_process` can be overwritten by the animation system on the same frame. Use modifiers and targets, or apply changes in the signal emitted after animation processing.
-
----
-
-## 12. Common mistakes
-
-1. **Fighting the AnimationPlayer** by setting bone poses it overwrites.
-2. **Plain `lerp` on angles** causing spins; use `lerp_angle` / `slerp`.
-3. **Frame-rate-dependent smoothing.** Use `1.0 - exp(-k * delta)`.
-4. **No smoothing on IK targets**, so feet pop.
-5. **Following old tutorials.** Skeleton and IK APIs changed a lot in 4.x; match the tutorial's version to yours.
-6. **Concave or too many physical bones** hurting ragdoll performance.
-7. **Forgetting the ray exclusion**, so foot rays hit the character's own collider.
-
----
-
-## 13. Suggested learning path
-
-1. Sine bob and spring on a sprite or mesh.
-2. `look_at` + smooth slerp head turn.
-3. A `LookAtModifier3D` on a rigged character.
-4. Foot IK with raycasts.
-5. Creature procedural stepping.
+1. **Using a physics value in `_process`** and getting jitter. Match the callback to the data source.
+2. **Wrong coordinate space** when mixing world positions and bone-local transforms.
+3. **Too much noise or spring stiffness**, causing jitter/instability.
+4. **Fighting AnimationPlayer:** apply procedural offsets after the animation or on a separate child/bone layer.
+5. **Hardcoded bone indices**, which change when the model is reimported.

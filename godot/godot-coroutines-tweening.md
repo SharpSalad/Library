@@ -43,13 +43,15 @@ func flash_and_hide() -> void:
 
 Anything that is a **signal**:
 ```gdscript
-await get_tree().create_timer(0.5).timeout     # a one-shot timer
-await animation_player.animation_finished      # an animation ending
-await tween.finished                           # a tween ending
-await get_tree().process_frame                 # next frame
-await get_tree().physics_frame                 # next physics tick
-await button.pressed                           # a UI click
-await some_function()                          # another coroutine
+func wait_for_examples() -> void:
+    # Each await is an alternative; use the one matching the signal you need.
+    await get_tree().create_timer(0.5).timeout     # a one-shot timer
+    await animation_player.animation_finished      # an animation ending
+    await tween.finished                           # a tween ending
+    await get_tree().process_frame                 # next frame
+    await get_tree().physics_frame                 # next physics tick
+    await button.pressed                           # a UI click
+    await some_function()                          # another coroutine
 ```
 
 `get_tree().create_timer(seconds, process_always, process_in_physics, ignore_time_scale)` makes a lightweight one-shot timer that cleans itself up. Defaults are `true, false, false`:
@@ -241,7 +243,8 @@ func open_chest() -> void:
 A common mistake is `position = position.lerp(target, 0.1)` every frame. It runs faster on a 144 Hz screen than a 60 Hz one. Use:
 
 ```gdscript
-position = position.lerp(target, 1.0 - exp(-speed * delta))
+func _process(delta: float) -> void:
+    position = position.lerp(target, 1.0 - exp(-speed * delta))
 ```
 `speed` around 5-15 feels natural. The `exp` term makes the result the same regardless of frame rate. (See [camera smoothing](godot-camera.md) for its use in a camera.)
 
