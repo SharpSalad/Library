@@ -2,6 +2,13 @@
 
 Companion to `godot-animation.md`. **Procedural animation** means motion computed by code at runtime instead of authored as keyframes. It reacts to the world: feet land on uneven ground, a head turns to look at something, a tail trails behind. Unreal equivalents: **Control Rig**, **IK Rig**, **Look At / Two Bone IK** nodes. Shortcuts are macOS first, then Windows/Linux.
 
+Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+
+
+**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+
+Related notes: [authored animation](godot-animation.md), [raycasting](godot-raycasting.md), and [coroutines and tweening](godot-coroutines-tweening.md).
+
 ---
 
 ## 1. When to use it
@@ -31,17 +38,19 @@ func _process(delta: float) -> void:
 `sin` outputs -1 to 1 smoothly. Multiply the input to change speed, multiply the output to change size. Use for floating pickups, idle breathing, hovering enemies.
 
 ### Squash and stretch
-Scale on one axis while compensating on another so volume feels preserved:
+Scale on one axis while compensating on another so volume feels preserved (in a `CharacterBody3D` script, where `velocity` exists):
 ```gdscript
-var s := 1.0 + velocity.y * 0.002
-scale = Vector3(1.0 / s, s, 1.0 / s)
+func _physics_process(_delta: float) -> void:
+	var s := 1.0 + velocity.y * 0.002
+	scale = Vector3(1.0 / s, s, 1.0 / s)
 ```
 
 ### Procedural walk bob and lean
 Tilt the body toward the movement direction:
 ```gdscript
-var target_tilt := -velocity.x * 0.02
-rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
+func _physics_process(delta: float) -> void:
+	var target_tilt := -velocity.x * 0.02
+	rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
 ```
 `lerp_angle` interpolates angles correctly across the 360/0 wraparound (a plain `lerp` would spin the long way).
 
@@ -83,11 +92,19 @@ For skeletal characters you work with:
 You can read and set bone poses in code:
 ```gdscript
 @onready var skel: Skeleton3D = $Armature/Skeleton3D
-var head := skel.find_bone("Head")
+var head: int = -1
+
+func _ready() -> void:
+	# find_bone() is an instance method: ask this Skeleton3D for its own bone index.
+	head = skel.find_bone("Head")
+	if head == -1:
+		push_warning("The Skeleton3D has no bone named Head")
 
 func _process(_delta: float) -> void:
+	if head == -1:
+		return
 	var pose := skel.get_bone_global_pose(head)
-	# modify pose, then:
+	# Modify pose, then apply it to this Skeleton3D instance.
 	skel.set_bone_global_pose_override(head, pose, 1.0, true)
 ```
 (Method names and the preferred approach have changed between 4.x releases: see the next section for the modern route.)
@@ -112,7 +129,7 @@ Basic workflow: add the modifier as a child of the `Skeleton3D`, set the bone na
 
 Goal: feet plant correctly on slopes and stairs.
 
-1. Cast a ray down from each foot (see `godot-raycasting.md`) to find the ground point and normal.
+1. Cast a ray down from each foot (see [raycasting](godot-raycasting.md)) to find the ground point and normal.
 2. Move an **IK target** node to that point (plus a small foot-height offset).
 3. Let IK bend the leg to reach it.
 4. Lower the hips toward the lower foot so the leg doesn't overextend.
@@ -137,7 +154,7 @@ func update_foot(target_node: Node3D, foot_pos: Vector3) -> void:
 Instead of an animation, decide *where each foot should be* and step when too far:
 
 1. Each leg has a **rest point** relative to the body.
-2. If the foot is farther than a threshold from its rest point, **step**: tween the foot to the new rest point along an arc (lift mid-step).
+2. If the foot is farther than a threshold from its rest point, **step**: tween the foot to the new rest point along an arc (lift mid-step; see [coroutines and tweening](godot-coroutines-tweening.md)).
 3. Only let a leg step if its **neighbors are grounded**, so legs alternate.
 4. IK bends each leg to its foot target.
 
@@ -149,13 +166,17 @@ The leg motion looks alive and adapts to any terrain with no authored walk cycle
 
 To turn a node toward a target:
 ```gdscript
-look_at(target.global_position, Vector3.UP)   # snaps instantly; -Z faces target
+func face_target_instantly(target: Node3D) -> void:
+	look_at(target.global_position, Vector3.UP)   # snaps instantly; -Z faces target
 ```
 Smooth version:
 ```gdscript
-var dir := (target.global_position - global_position).normalized()
-var target_basis := Basis.looking_at(dir, Vector3.UP)
-basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
+@export var target: Node3D
+
+func _process(delta: float) -> void:
+	var dir := (target.global_position - global_position).normalized()
+	var target_basis := Basis.looking_at(dir, Vector3.UP)
+	basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
 ```
 `slerp` (spherical interpolation) smoothly blends rotations. Limit the turn angle for realistic head tracking: clamp the angle so heads don't rotate 180 degrees.
 
@@ -163,7 +184,17 @@ basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
 
 ## 9. Ragdolls and physical animation
 
-`PhysicalBoneSimulator3D` + `PhysicalBone3D` nodes turn a skeleton into physics-driven bones (ragdoll on death). In the Skeleton3D inspector use **Create Physical Skeleton**. Start simulating with `physical_bones_start_simulation()` when the character dies, and stop with `physical_bones_stop_simulation()`.
+`PhysicalBone3D` nodes provide physics bodies that drive corresponding skeleton bones. In the Skeleton3D inspector choose **Create Physical Skeleton** to generate the physical-bone setup, then tune each generated body and joint. With Godot 4's explicit workflow, place a `PhysicalBoneSimulator3D` under the `Skeleton3D`; starting simulation on it activates the connected bones. A minimal death toggle is:
+```gdscript
+@onready var physical_bones: PhysicalBoneSimulator3D = $Armature/Skeleton3D/PhysicalBoneSimulator3D
+
+func die() -> void:
+	physical_bones.physical_bones_start_simulation()  # all configured physical bones
+
+func restore_pose() -> void:
+	physical_bones.physical_bones_stop_simulation()
+```
+The path must match the scene tree and the skeleton must have correctly mapped physical bones, collision shapes, and joints. To simulate only selected bones, pass their bone names as an array of `StringName`s. Ragdolls need sensible masses, joint limits, collision layers, and collision exceptions; otherwise the body may explode, jitter, or collide with its own character. Confirm the precise setup against the class reference for your Godot 4 release.
 
 ---
 

@@ -1,5 +1,7 @@
 # Godot UI (Control nodes)
 
+Last reviewed: 2026-12-01
+
 Companion to `godot-primer.md`. Covers how Godot builds interfaces: Control nodes, anchors, containers, themes, and wiring UI to gameplay.
 
 ## 1. The mental model
@@ -108,6 +110,7 @@ The HUD should **listen**, not be reached into. The player emits a signal; the H
 # player.gd
 signal health_changed(current: int, maximum: int)
 
+@export var max_health := 10
 var health := 10:
     set(value):
         health = clampi(value, 0, max_health)
@@ -147,7 +150,7 @@ Each Control has a **Mouse Filter**:
 
 - **Stop:** consumes mouse events (default for buttons).
 - **Pass:** handles the event but also lets it continue to controls beneath.
-- **Ignore:** invisible to the mouse.
+- **Ignore:** this control does not receive mouse input; the event can pass through it to controls underneath.
 
 A full-screen decorative `Control` set to *Stop* will **block clicks to everything under it**. Set decorative elements to **Ignore**. This is the cause of the classic "my button doesn't respond" bug.
 
@@ -156,6 +159,8 @@ In gameplay code, use `_unhandled_input` so clicks on UI don't also trigger game
 ## 9. Pausing and menus
 
 `get_tree().paused = true` freezes nodes whose **Process Mode** is *Inherit/Pausable*. Set your pause menu's **Process Mode to *When Paused*** (or *Always*) so it still works while the game is frozen.
+
+Set the node running this handler (or an ancestor) to **Process Mode: Always** if it must receive the key while paused; set the pause menu to **When Paused** so its controls remain interactive.
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
@@ -190,3 +195,10 @@ Set a sensible **base window size** (e.g. 1920x1080) and build the UI at that si
 6. **HUD referencing the player by a long path** (`get_node("../../Player")`) that snaps when the tree changes. Use signals or exports.
 7. **Drawing UI directly under the game world** instead of a CanvasLayer, so it moves with the camera.
 8. **Updating text every frame** in `_process` when a signal on change would do.
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — node and scene fundamentals.
+- [Scripting deep dive](godot-scripting-deep-dive.md) — signals and event buses.
+- [Game flow](godot-gameflow.md) — scene transitions and menus.
+- [Animation](godot-animation.md) — animating controls and UI feedback.

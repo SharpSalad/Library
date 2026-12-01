@@ -1,6 +1,10 @@
 # Godot Terrain Solutions
 
-Companion to `godot-primer.md`. Godot has **no built-in terrain editor** like Unreal's Landscape. You pick an approach depending on your game. Shortcuts are macOS first, then Windows/Linux.
+Companion to [project structure](godot-project-structure.md) and [raycasting](godot-raycasting.md). Godot has **no built-in terrain sculpting/editor workflow** like Unreal's Landscape; it does provide terrain-related building blocks such as `HeightMapShape3D`. Choose an approach depending on your game. Shortcuts are macOS first, then Windows/Linux.
+
+Last reviewed: 2026-12-01 (Terrain3D Asset Library listing checked; addon compatibility changes by release).
+
+Related notes: [project structure](godot-project-structure.md), [raycasting](godot-raycasting.md), and [AI/navigation](godot-ai.md).
 
 ---
 
@@ -34,7 +38,7 @@ Godot ships `HeightMapShape3D` for collision from a height array, but nothing to
 
 Verify current status and Godot version support in the **AssetLib** (top of the editor) or on GitHub before committing to one; addons move fast.
 
-- **Terrain3D** (C++ GDExtension): sculpt, paint textures, foliage instancing, LOD, large worlds. The most capable heightmap option for 3D.
+- **[Terrain3D](https://godotengine.org/asset-library/asset/5572)** (C++ GDExtension): editable heightmap terrain with GPU-driven clipmap mesh, sculpting, texture painting, foliage instancing, and LOD. The Asset Library listing for v1.1.0 says it targets Godot 4.5–4.8+ on Windows, Linux, macOS, and mobile; verify the current release notes and platform caveats before choosing a build. It is designed for large terrain, but that does not make terrain unlimited: collision generation, visible/detail density, texture memory, foliage, and draw distance still cost CPU/GPU/memory. GDExtension binaries are version/platform-specific, and unsupported renderers/platforms may need special handling.
 - **Zylann's HTerrain** (GDScript/C++): older, widely used heightmap terrain with painting and detail layers.
 - **Zylann's Voxel Tools**: voxel terrain, caves, digging, Minecraft-like or smooth voxel surfaces. Heavier but the only real option for destructible 3D terrain.
 
@@ -114,22 +118,26 @@ A single huge texture looks blurry up close. Terrain tools use **splat maps**: s
 
 ## 7. Foliage and scatter
 
-Thousands of individual grass or tree nodes kill performance. Use **`MultiMeshInstance3D`**: one mesh drawn many times with per-instance transforms in a single draw call. Addons like Terrain3D include instancers; for DIY, fill a `MultiMesh` with transforms placed by raycasting down onto the ground (see `godot-raycasting.md`).
+Thousands of individual grass or tree nodes kill performance. Use **`MultiMeshInstance3D`**: one mesh drawn many times with per-instance transforms in a single draw call. Addons like Terrain3D include instancers; for DIY, fill a `MultiMesh` with transforms placed by raycasting down onto the ground (see [raycasting](godot-raycasting.md)).
 
 ---
 
 ## 8. Navigation on terrain
 
-AI (see `godot-ai.md`) needs a `NavigationRegion3D` with a navigation mesh baked from your terrain geometry. Bake after the terrain is final; for procedural terrain, bake at runtime with `NavigationServer3D` or the region's `bake_navigation_mesh()`.
+AI (see [AI](godot-ai.md)) needs a `NavigationRegion3D` with a navigation mesh baked from your terrain geometry. Bake after the terrain is final; for procedural terrain, bake at runtime with `NavigationServer3D` or the region's `bake_navigation_mesh()`.
 
 ---
 
-## 9. Performance
+## 9. Limits and performance trade-offs
 
-- **Chunk** big terrain so offscreen parts are culled.
-- Use **LOD**: distant chunks with fewer triangles (addons do this).
-- Use **HeightMapShape3D** over trimesh for collision on big heightmaps.
-- Prefer **baked lighting** and **occlusion culling** for static levels.
+Terrain is not free just because the surface is represented by a heightmap. A heightmap stores only one elevation for each horizontal coordinate, so it cannot represent caves or overhangs. Voxel terrain can represent those shapes but has more complex generation, collision, and memory costs. A hand-authored mesh is predictable and efficient for a small fixed level, but less convenient to sculpt or stream.
+
+- **Chunking/LOD** reduce work for distant terrain, but add seams, transitions, and authoring complexity; measure on target hardware.
+- **Collision has a cost too.** Avoid generating collision for all distant terrain when a local/dynamic collision area is enough. Prefer heightmap collision for broad static heightfields; concave trimesh collision is suitable for static geometry, not moving rigid bodies.
+- **Foliage density, texture count/resolution, shadows, and visibility distance** trade visual richness for GPU and memory use. Instance foliage (e.g. `MultiMeshInstance3D`) rather than creating a node for each blade.
+- Prefer baked lighting and occlusion culling only where they fit the level and renderer; they are not universal fixes.
+
+Terrain3D's Asset Library listing documents clipmap rendering, up to 10 LOD levels, foliage instancing, and large variable-sized regions. Those are capabilities, not a guarantee of a particular frame rate; profile the actual project, target renderer, and device.
 
 ---
 

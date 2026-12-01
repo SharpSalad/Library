@@ -1,5 +1,7 @@
 # Godot AI (enemies, pathfinding, decisions)
 
+Last reviewed: 2026-12-01
+
 Companion to `godot-primer.md`, `godot-state-machines.md` and `godot-scripting-deep-dive.md`. Assumes Godot 4.x.
 
 ## 1. What "AI" means in a game
@@ -57,17 +59,16 @@ func _physics_process(delta: float) -> void:
         return
     agent.target_position = target.global_position   # where we want to go
 
-    if agent.is_navigation_finished():
-        return
-
-    var next_point := agent.get_next_path_position()  # next corner on the path
-    var dir := (next_point - global_position)
-    dir.y = 0.0                                       # stay on the ground plane
-    dir = dir.normalized()
+    var dir := Vector3.ZERO
+    if not agent.is_navigation_finished():
+        var next_point := agent.get_next_path_position()  # next corner on the path
+        dir = next_point - global_position
+        dir.y = 0.0                                     # stay on the ground plane
+        dir = dir.normalized()
 
     velocity.x = dir.x * speed
     velocity.z = dir.z * speed
-    velocity += get_gravity() * delta                 # (simplified: gravity accumulates)
+    velocity += get_gravity() * delta                  # gravity is acceleration; integrate by delta
     move_and_slide()
 ```
 
@@ -80,7 +81,7 @@ Points to understand:
 
 ### Avoidance
 
-Enable **Avoidance** on the agent so a crowd of enemies steers around each other. Then you do not move directly; you give the agent your desired velocity and apply the *safe* velocity it hands back through the `velocity_computed` signal. Add this only when you actually see enemies clumping.
+Enable **Avoidance** on the agent so a crowd of enemies steers around each other. When avoidance is enabled, provide the desired movement with `agent.velocity`; connect `velocity_computed(safe_velocity)` and use that safe velocity for the body's movement. It is a steering adjustment, not a replacement for `move_and_slide()`. Add it only when you see enemies clumping.
 
 ### Useful agent properties
 
@@ -132,12 +133,12 @@ func can_see(target: Node3D) -> bool:
         global_position + Vector3.UP * 1.0,      # eye height
         target.global_position + Vector3.UP * 1.0
     )
-    query.exclude = [self]                      # don't hit ourselves
+    query.exclude = [get_rid()]                 # exclude this CollisionObject3D from the ray
     var hit := space.intersect_ray(query)
     return hit.is_empty() == false and hit.collider == target
 ```
 
-`intersect_ray` returns a Dictionary: empty if nothing was hit, otherwise it has `collider`, `position` and `normal`. If the first thing hit is the player, there is a clear line.
+`intersect_ray` returns a Dictionary: empty if nothing was hit, otherwise it has `collider`, `position` and `normal`. `exclude` expects physics-object RIDs, so `get_rid()` excludes this collision object.
 
 ### Field of view (a cone)
 
@@ -244,3 +245,10 @@ The `%` (modulo) wraps the index back to 0 after the last waypoint.
 8. **Y-axis drift:** not zeroing `dir.y` makes ground enemies tilt or climb.
 9. **Using `_process` for movement** instead of `_physics_process`.
 10. **Hard-coding stats** in scripts rather than exporting or using Resources.
+
+## Related notes
+
+- [State machines](godot-state-machines.md) — implementing AI decisions as states.
+- [Raycasting](godot-raycasting.md) — physics queries and line-of-sight details.
+- [Animation](godot-animation.md) — telegraphs and hit timing.
+- [Resources](godot-resources.md) — reusable enemy stats.

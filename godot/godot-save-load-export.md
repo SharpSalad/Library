@@ -1,5 +1,7 @@
 # Godot Save/Load and Exporting
 
+Last reviewed: 2026-12-01
+
 Companion to `godot-primer.md`. Covers persisting game data, settings, and building your game for players.
 
 # Part 1: Saving and loading
@@ -78,7 +80,7 @@ func load_game() -> void:
 Points worth understanding:
 
 - JSON has no Vector3, so store position as an array and rebuild it.
-- **JSON numbers come back as floats**, so cast with `int(...)` where you need integers.
+- **JSON numeric values may be parsed as integers or floats**, depending on their written form. Convert explicitly (for example, `int(value)`) when your game requires an integer.
 - The `"version"` field lets future versions of the game migrate old saves instead of breaking them. Add it from day one.
 - `FileAccess.open()` returns `null` on failure; `FileAccess.get_open_error()` tells you why.
 - The file is closed automatically when the `FileAccess` variable goes out of scope.
@@ -101,9 +103,11 @@ func load_data(d: Dictionary) -> void:
 
 ```gdscript
 # In the save manager:
-var all := []
-for node in get_tree().get_nodes_in_group("persist"):
-    all.append(node.save())
+func collect_save_data() -> Array:
+    var all := []
+    for node in get_tree().get_nodes_in_group("persist"):
+        all.append(node.save())
+    return all
 ```
 
 This keeps each object responsible for its own data, which is the same "composition" thinking as the rest of Godot.
@@ -121,13 +125,14 @@ extends Resource
 ```
 
 ```gdscript
-var data := SaveData.new()
-data.health = 7
-ResourceSaver.save(data, "user://save.tres")        # .tres = text, .res = binary
-var loaded := ResourceLoader.load("user://save.tres") as SaveData
+func save_and_reload() -> SaveData:
+    var data := SaveData.new()
+    data.health = 7
+    ResourceSaver.save(data, "user://save.tres")        # .tres = text, .res = binary
+    return ResourceLoader.load("user://save.tres") as SaveData
 ```
 
-Pros: typed fields, no manual dictionary keys. **Security caveat:** loading a `.tres` can execute scripts embedded in the file. That is fine for your own saves, but **never load Resource files from untrusted sources** (downloaded or shared saves). For anything shareable, prefer JSON or `store_var` without objects.
+Pros: typed fields, no manual dictionary keys. **Security caveat:** resource files can refer to custom/script-backed resources, and loading serialized resources is not a safe way to accept untrusted input. Only load resource files you trust; for downloaded or shared saves, prefer a validated data format such as JSON.
 
 ## 7. Save design advice
 
@@ -196,3 +201,10 @@ Tip: **Export Project** vs **Export PCK/ZIP**: the former builds the full game, 
 6. **No save version number**, which makes future migration painful.
 7. **Trusting loaded `.tres` files** from outside sources.
 8. **Forgetting to test an exported build**; things like paths and `user://` behave differently than in the editor.
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — resources, nodes, and project basics.
+- [Resources](godot-resources.md) — custom Resource authoring and reuse.
+- [Project structure](godot-project-structure.md) — project files and paths.
+- [Tips](godot-tips.md) — debugging and release workflow.

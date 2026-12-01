@@ -1,10 +1,16 @@
 # Godot Cameras (with a tilted top-down focus)
 
-Companion to `godot-primer.md`, section 10 (the 2D vs 3D decision).
+Last reviewed: 2026-12-01
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — 2D vs. 3D and coordinate conventions.
+- [Godot animation](godot-animation.md) — AnimationPlayer and Tween camera effects.
+- [Godot procedural animation](godot-procedural-animation.md) — procedural motion and effects.
 
 ## 1. Camera basics
 
-A camera is a node: `Camera2D` or `Camera3D`. The game renders what the **current** camera sees. Only one camera per viewport is current at a time; if you have several, `make_current()` (or the `Current` property) chooses.
+A camera is a node: `Camera2D` or `Camera3D`. The game renders what the **current** camera sees. Only one camera per viewport is current at a time; call `make_current()` to switch to another camera (or enable the desired `Camera2D`).
 
 Since a camera is a node, **parenting decides how it follows**:
 
@@ -71,11 +77,12 @@ Explanation of the smoothing line: `lerp(a, b, t)` moves a fraction `t` of the w
 With a tilted camera that can rotate, "up" input should mean "away from the camera", not world -Z. Rotate the input by the camera's yaw:
 
 ```gdscript
-var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-var yaw := $"../CameraRig".global_rotation.y
-var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
-velocity.x = dir.x * speed
-velocity.z = dir.z * speed
+func _physics_process(_delta: float) -> void:
+    var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+    var yaw := $"../CameraRig".global_rotation.y
+    var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+    velocity.x = dir.x * speed
+    velocity.z = dir.z * speed
 ```
 
 `rotated(axis, angle)` spins a vector around an axis. Using `Vector3.UP` (the Y axis) rotates the input on the ground plane only.
@@ -85,9 +92,9 @@ velocity.z = dir.z * speed
 In 2D, add a `Camera2D` as a child of the player and it follows automatically. Key properties:
 
 - **Zoom:** `Vector2(2, 2)` is 2x magnification (larger = closer).
-- **Position Smoothing:** built-in smooth follow with a speed value. Easier than writing your own.
+- **Position smoothing:** enable `position_smoothing_enabled` and tune `position_smoothing_speed` for built-in follow smoothing.
 - **Drag margins:** a dead zone where the target can move without the camera moving.
-- **Limits (`limit_left`, `limit_right`, `limit_top`, `limit_bottom`):** stop the camera at the level edges so it never shows empty space.
+- **Limits:** set `limit_left`, `limit_right`, `limit_top`, and `limit_bottom` to constrain the camera to level bounds; enable `limit_enabled`.
 - **Pixel art tip:** set the project's stretch mode to `canvas_items` or `viewport` and use integer zoom to avoid shimmering pixels.
 
 ## 5. Effects
@@ -122,7 +129,7 @@ func _process(delta: float) -> void:
 
 ## 6. SpringArm3D
 
-For a third-person camera that must not clip through walls, use `SpringArm3D`. It casts a shape from the pivot backward and shortens itself when it hits something. Put the `Camera3D` as its child. Less needed for a fixed top-down tilt, essential for over-the-shoulder cameras.
+For a third-person camera that must not clip through walls, use `SpringArm3D`. It casts a shape along its local **-Z** direction and shortens the camera offset when it detects an obstruction. Put the `Camera3D` under the arm (commonly under a pivot); configure the collision mask and margin for your level. It is less useful for a fixed top-down tilt, but common for over-the-shoulder cameras.
 
 ## 7. Multiple cameras and viewports
 

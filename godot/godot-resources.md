@@ -1,10 +1,10 @@
 # Godot Resources and Essential Plugins
 
-A curated list of high-quality material every Godot developer should know.
+A curated list of documentation, communities, plugins, templates, and prototype assets. Companion to [project structure](godot-project-structure.md), [terrain](godot-terrain.md), and [gameflow](godot-gameflow.md).
 
-> **Last checked: 26 Nov 2026.** All links below were opened and confirmed working on that date, except the Brackeys status (not checked). At that date Godot was on 4.7.x stable, with 4.8 in beta. URLs and addon compatibility change, so re-check before relying on them.
->
-> The two sections added on 27 Nov 2026 (template libraries, prototype assets) were checked on GitHub and the Asset Library listings only. Star counts are approximate and drift over time.
+Last reviewed: 2026-12-01. Link destinations and compatibility claims are time-sensitive; check upstream before adopting. The Godot Git Plugin's release binaries/build instructions and Terrain3D's current Asset Library listing were checked for this update.
+
+> **Verification scope:** links and compatibility claims can change. Older link checks and approximate star counts in this curated list are not live guarantees; follow the project links and confirm current release, license, and engine support before adoption.
 
 ## Official documentation (start here)
 - **Godot Docs (stable)**: https://docs.godotengine.org/en/stable/ - the reference. Use the search bar and the "Tutorials" section.
@@ -32,11 +32,11 @@ Addons go in `res://addons/`, installed through `AssetLib` in the editor or copi
 - **GDScript addons** are plain scripts: copy them in and they run on any platform, but can break if the engine API changes.
 - **C++ / GDExtension addons** are compiled binaries: they must be built for your Godot version and your OS/CPU (e.g. Apple Silicon on macOS, x86_64 on Windows). On an unsupported version they will not load at all.
 
-| Addon | Repo | Type | License | Compatibility (as of 26 Nov 2026) |
+| Addon | Repo | Type | License | Compatibility (checked 2026-12-01) |
 |---|---|---|---|---|
-| Godot Git Plugin | https://github.com/godotengine/godot-git-plugin | C++ GDExtension | MIT | Official. Needs a compiled release matching your platform. Version control inside the editor. |
+| Godot Git Plugin | https://github.com/godotengine/godot-git-plugin | C++ GDExtension | MIT | Godot Foundation plugin. Install a prebuilt release matching Godot/platform where available. Building from source is optional and requires recursive submodules, SCons, CMake, Perl, and C++17/C90 compilers; follow the repo build instructions. Version control inside the editor. |
 | GUT (Godot Unit Test) | https://github.com/bitwes/Gut | GDScript | MIT | GUT 9.x for Godot 4. Match the GUT version to your Godot minor version (e.g. 9.7.1 for 4.7). |
-| Terrain3D | https://github.com/TokisanGames/Terrain3D | C++ GDExtension | MIT | Godot 4. 3D terrain sculpting and texturing (see the terrain guide). |
+| Terrain3D | https://github.com/TokisanGames/Terrain3D | C++ GDExtension | MIT | Asset Library v1.1.0 listing: Godot 4.5–4.8+, Windows/Linux/macOS/mobile; verify platform/rendering notes (see [terrain guide](godot-terrain.md)). |
 | Dialogic | https://github.com/dialogic-godot/dialogic | GDScript | MIT | Godot 4. Dialogue and visual novel system. |
 | Beehave | https://github.com/bitbrain/beehave | GDScript | MIT | Use 2.10+ for Godot 4.5+. Behavior trees for AI (see the AI guide). |
 | LimboAI | https://github.com/limbonaut/limboai | C++ (module or GDExtension) | MIT | Listed support up to Godot 4.6 - check before upgrading. Behavior trees + hierarchical state machines. |
@@ -52,7 +52,7 @@ A template is a ready-made project skeleton (menus, scene loading, settings) so 
 - **Script templates**: in the Script Editor, creating a new script offers a template choice (for example a basic movement script for `CharacterBody2D` / `CharacterBody3D`). You can add your own templates in the editor's script templates folder, so your team's patterns appear in the "new script" dialog. This is the best place for small reusable patterns.
 - **Godot Demo Projects** (see Official documentation): working examples rather than templates, ideal to read and adapt.
 
-### Community starter projects (verified on GitHub, 27 Nov 2026)
+### Community starter projects (confirm upstream before adopting; link/claim checks are not a maintenance guarantee)
 
 | Project | Language | Approx. stars | What it is for |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Maaack's game template (menus, options, scene loading) is commonly recommended a
 
 Prototype assets let you block out levels and test gameplay before real art exists. Grid textures matter because you can judge scale, distance and proportion at a glance.
 
-### Kenney Prototype Textures (the must-have)
+### Kenney Prototype Textures (a useful starting pack)
 - **Pack**: https://kenney.nl/assets/prototype-textures - 75 files in the full pack. License is **CC0** (public domain: free for commercial use, no credit required; optional donations).
 - The Godot-packaged version has 13 grid textures in 6 colors, each 1024x1024.
 - **Asset Library, textures only**: https://godotengine.org/asset-library/asset/781 - for Godot 4.1+, packaged by Calinou. Source: https://github.com/Calinou/kenney-prototype-textures. Installs to `addons/kenney_prototype_textures/`.
@@ -96,4 +96,4 @@ Kenney's site (https://kenney.nl/assets) offers many free CC0 packs: 2D art, 3D 
 
 ### Cautions
 - **Replace before release**: grid textures are for prototyping only, and leaving them in makes a game look unfinished.
-- **License tracking**: CC0 needs no credit, but other licenses (CC-BY for example) do. Record each asset's license in your notes.
+- **License tracking**: CC0 needs no credit, but other licenses (CC-BY for example) do. Record each asset's license in your vault.

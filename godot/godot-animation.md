@@ -1,6 +1,12 @@
 # Godot Animation
 
-Companion to `godot-primer.md`. Covers sprite animation, `AnimationPlayer`, `AnimationTree`, and tweens.
+Last reviewed: 2026-12-01
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — node and scene fundamentals.
+- [Godot state machines](godot-state-machines.md) — gameplay state patterns.
+- [GDScript deep dive](godot-scripting-deep-dive.md) — callbacks and `await`.
 
 ## 1. The four tools and when to use each
 
@@ -57,13 +63,17 @@ Track types:
 ```gdscript
 @onready var anim: AnimationPlayer = $AnimationPlayer
 
-anim.play("open")
-anim.play_backwards("open")   # reuse the same animation to close
-anim.stop()
-anim.speed_scale = 2.0        # global playback speed
+func play_open_animation() -> void:
+    anim.speed_scale = 2.0        # global playback speed
+    anim.play("open")
+    await anim.animation_finished # pause this function until it ends
+    print("done")
 
-await anim.animation_finished # pause this function until it ends
-print("done")
+func close_animation() -> void:
+    anim.play_backwards("open")   # reuse the same animation to close
+
+func stop_animation() -> void:
+    anim.stop()
 ```
 
 `await` suspends only the current function, not the game. See the scripting deep-dive.
@@ -81,9 +91,9 @@ An `AnimationTree` does not store animations. It **reads** them from an `Animati
 
 Set its `Tree Root` to one of:
 
-- **AnimationNodeStateMachine:** visual graph of states with transitions. Good for `idle -> run -> jump -> fall`.
-- **AnimationNodeBlendTree:** a node graph with blends, additive layers, time scaling, one-shots.
-- **BlendSpace1D / BlendSpace2D:** blend multiple animations by a number. For example, blend idle/walk/run by speed, or 8-direction movement by a Vector2.
+- **AnimationNodeStateMachine:** visual graph of states and transitions (for example, `idle -> run -> jump -> fall`). Control its playback in code through `parameters/playback` and `AnimationNodeStateMachinePlayback.travel()`. Transitions can use an `advance_condition` parameter; they do not provide arbitrary built-in condition expressions. Set named boolean conditions through `parameters/conditions/<name>`.
+- **AnimationNodeBlendTree:** a node graph with blends, additive layers, time scaling, and one-shots.
+- **BlendSpace1D / BlendSpace2D:** blend multiple animations by a scalar or `Vector2`, such as idle/walk/run by speed or directional movement by input vector.
 
 **Remember to enable the tree** (`Active` checkbox) or nothing plays.
 
@@ -99,16 +109,19 @@ func _physics_process(_delta: float) -> void:
     # Blend space: speed drives idle <-> walk <-> run
     tree.set("parameters/Locomotion/blend_position", velocity.length() / max_speed)
 
-    # State machine: jump to a named state
+    # State machine: travel to a named state along the graph
     if Input.is_action_just_pressed("jump"):
         playback.travel("Jump")
+
+    # A transition can use this named advance_condition in the AnimationTree:
+    tree.set("parameters/conditions/is_moving", velocity.length() > 0.1)
 ```
 
-`travel()` follows the transitions you drew in the graph, so you can't skip a required intermediate state by accident.
+`travel()` requests a destination using the state machine graph and its transitions; conditions can be exposed as named booleans at `parameters/conditions/<name>`. For transition-condition behavior and state-graph design, see [Godot state machines](godot-state-machines.md).
 
 ### State machines: code vs AnimationTree
 
-See `godot-state-machines.md`. Keep **gameplay logic** in code and let the AnimationTree handle only **presentation**. The code state machine calls `playback.travel(...)` in each state's `enter()`.
+Keep **gameplay logic** in code and use the AnimationTree for **presentation**. See [Godot state machines](godot-state-machines.md) for gameplay-state design.
 
 ## 5. Tweens
 

@@ -1,6 +1,12 @@
 # Godot State Machines
 
-Companion to `godot-primer.md` (section 4, scripting) and `godot-scripting-deep-dive.md`.
+Last reviewed: 2026-12-01
+
+## Related notes
+
+- [Godot primer](godot-primer.md) — nodes, scenes, and GDScript basics.
+- [Godot animation](godot-animation.md) — AnimationTree setup and playback.
+- [GDScript deep dive](godot-scripting-deep-dive.md) — signals and script organization.
 
 ## 1. Why state machines?
 
@@ -196,9 +202,9 @@ func physics_update(delta: float) -> void:
 |---|---|
 | Prototype, under ~5 states | enum + match |
 | Player with many abilities, enemies sharing states | nodes as states |
-| Purely visual transitions (blend walk to run) | AnimationTree (see `godot-animation.md`) |
+| Purely visual animation transitions (blend walk to run) | AnimationTree (see [Godot animation](godot-animation.md)) |
 
-A useful split: the **code state machine** decides what the character *is doing*, and the **AnimationTree** decides how that *looks*. Keep them separate; the code state machine can tell the AnimationTree which state to play.
+Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godot animation](godot-animation.md) for driving its state machine.
 
 ## 5. Design tips
 
