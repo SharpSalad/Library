@@ -291,8 +291,7 @@ A **Resource** is a data object that can be saved to a file (`.tres` text format
 | `*.tscn`, `*.tres`, `*.gd` | Your content | Yes |
 | `*.uid` | Sidecar resource identifiers (Godot 4.4+ for scripts/shaders) | Yes; keep with its source file |
 | `*.import` | Import settings for each asset | Yes |
-| `export_presets.cfg` | Export target settings (no secrets) | Yes |
-| `export_presets.cfg` (contains a signing password) | Secret! | **No**; use environment variables or CI secrets instead |
+| `export_presets.cfg` | Normally commit export target settings, but never include secrets such as passwords or signing keys; supply secrets through environment variables or CI secrets. | Yes, only when secret-free |
 | `.DS_Store` | macOS folder metadata | **No** |
 
 A starter `.gitignore`:
@@ -316,4 +315,33 @@ For large editable source files, use Git LFS:
 ## 10. Moving and renaming files safely
 
 - **Inside the Godot editor:** use the FileSystem dock to move/rename. Godot updates references.
-- **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts/shaders on Godot 4.4+, also move
+- **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts and shaders on Godot 4.4+, move the `.uid` sidecar file together with its `.gd` or `.gdshader` file. Moving the source without its sidecar outside the editor can break UID references. After moving files outside the editor, reopen the project and let Godot scan; check the Output panel for broken resource paths and repair any references that did not update. On macOS, move files in Finder only when necessary; on Windows, use Explorer only when necessary. Prefer Godot's FileSystem dock on either platform.
+
+---
+
+## 11. Common mistakes
+
+1. **Organizing by type and never revisiting.** Switch to feature folders early.
+2. **Mixed-case filenames** causing export-only bugs (see section 5).
+3. **Moving files in Finder (macOS) or Explorer (Windows)** without reopening the project and checking references.
+4. **One giant scene** with everything in it. Split into scenes you can run alone.
+5. **Putting game code in `addons/`.**
+6. **Committing `.godot/`**, which bloats the repo and creates merge conflicts.
+7. **Too many autoloads.** Each one is a hidden dependency for everything.
+8. **Deep nesting.** More than 3-4 folder levels usually means over-organizing.
+9. **Dumping `.psd`/`.blend` files into `res://` unprotected.** They slow imports, inflate exports, and clutter the dock. Use section 4.
+10. **Committing big binaries without Git LFS**, which permanently bloats the repository history.
+11. **Creating folders "just in case".** Empty structure is noise.
+
+---
+
+## 12. Checklist for a new project
+
+- [ ] Decide where raw sources live (section 4) **before** the first art file is added.
+- [ ] Create the folder skeleton from section 3 (only the folders you need now).
+- [ ] Add the `.gitignore` from section 9 before the first commit.
+- [ ] Set up Git LFS for `.psd`/`.blend`/audio sessions if you will commit them.
+- [ ] Decide naming conventions (section 5) and stick to them.
+- [ ] Put reusable pieces in `components/`.
+- [ ] Register only essential autoloads.
+- [ ] Write the folder layout in your README so future-you remembers.
