@@ -132,7 +132,7 @@ The same sample over and over sounds fake. Use **`AudioStreamRandomizer`** (a re
 
 ```gdscript
 func randomize_pitch(player: AudioStreamPlayer) -> void:
-    player.pitch_scale = randf_range(0.92, 1.08)
+	player.pitch_scale = randf_range(0.92, 1.08)
 ```
 
 ---
