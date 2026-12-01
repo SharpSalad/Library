@@ -1,6 +1,8 @@
 # Godot Project Structure
 
-Companion to `godot-primer.md`. This explains how to organize a Godot project so it stays manageable as it grows.
+Companion to [gameflow](godot-gameflow.md) and [resources/plugins](godot-resources.md). This explains how to organize a Godot project so it stays manageable as it grows; this note is the source of truth for the recommended folder layout.
+
+Last reviewed: 2026-12-01 (Godot 4.4 UID behavior and Blender importer guidance checked against official documentation).
 
 ---
 
@@ -38,11 +40,11 @@ res://
       slime.gd
       slime.png
 ```
-This is what the official docs recommend: *"the most common approach is to group assets as close to scenes as possible; when a project grows, it makes it more maintainable."* A scene and its script belong together because they are edited together. It also makes deleting or reusing a feature trivial: copy one folder.
+This follows the official guidance to group assets close to scenes so they are easier to maintain as the project grows. A scene and its script belong together because they are edited together. It also makes deleting or reusing a feature trivial: copy one folder.
 
 **Recommended: by feature, with a few shared folders by type.**
 
-Source: [Godot docs, Project organization](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html).
+Source: [Godot 4.4 docs, Project organization](https://docs.godotengine.org/en/4.4/tutorials/best_practices/project_organization.html).
 
 ---
 
@@ -90,7 +92,7 @@ res://                       # Project root. Maps to the folder that holds proje
   components/                # Small reusable nodes you attach to many things: HealthComponent,
                              # Hitbox, Hurtbox, Interactable. This is composition (building
                              # behavior by adding child nodes) instead of deep inheritance.
-                             # See the composition section of godot-scripting-deep-dive.md.
+                             # See the [composition section of the scripting deep dive](godot-scripting-deep-dive.md).
 
   resources/                 # Custom Resource scripts (extends Resource) and the .tres data
                              # files made from them: item stats, enemy definitions, dialogue.
@@ -149,7 +151,7 @@ The distinction matters because Godot tries to **import** every file it recogniz
 | `.psd`, `.kra`, `.aseprite`, `.xcf` | **No** (not natively) | Godot has no importer for these. Export a `.png` and use that. |
 | `.wav`, `.ogg`, `.mp3` | Yes | Game-ready audio. |
 
-Sources: [Importing 3D scenes](https://docs.godotengine.org/en/latest/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html) and [Import process](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html). I have not checked behavior for `.psd`/`.kra`/`.aseprite` in the docs: that row is from my own experience, plus community add-ons exist that import some of them. Verify in your editor version if it matters.
+Sources: [Godot 4.4: importing 3D scenes](https://docs.godotengine.org/en/4.4/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html) and [import process](https://docs.godotengine.org/en/4.4/tutorials/assets_pipeline/import_process.html). The listed image-authoring formats are not included in the native importer formats; third-party add-ons may add support, so check the add-on if you rely on one.
 
 ### Option A (recommended for most): keep sources OUTSIDE the Godot project
 
@@ -202,12 +204,11 @@ res://
 
 Creating it: on macOS/Linux terminal `touch .gdignore`; on Windows Command Prompt `type nul > .gdignore`. Note that Finder and Explorer can be awkward with dot-files, so the terminal is easier. Because the folder is hidden *in Godot*, create it in Finder/Explorer or your terminal, not in the editor.
 
-Source: [Project organization, Ignoring specific folders](https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html).
+Source: [Project organization, Ignoring specific folders](https://docs.godotengine.org/en/4.4/tutorials/best_practices/project_organization.html).
 
-### Option C: `.blend` files directly in the project (the Blender shortcut)
+### Option C: `.blend` files directly in the project (the Blender shortcut; official guidance checked 2026-12-01)
 
-Godot 4 can import `.blend` files directly: save in Blender, switch to Godot, and the change appears. Behind the scenes it calls Blender's glTF exporter. Trade-offs from the docs:
-- **Every teammate needs Blender installed** (and a compatible version, 3.0+, 3.5+ recommended, official release from blender.org rather than a Linux package).
+Godot 4 can import `.blend` files directly: save in Blender, switch to Godot, and the change appears. Behind the scenes it calls Blender's glTF exporter. The official 4.4 docs recommend Blender 3.5 or later and an official build; every machine that imports the project, including CI, needs a compatible Blender installation. Trade-offs:
 - If Godot cannot find Blender, set the path in **Editor Settings > Filesystem > Import > Blender**.
 - To keep `.blend` files in the project **without** importing them, disable **Filesystem > Import > Blender > Enabled** in the advanced Project Settings.
 - The exported game does not need Blender; only the editor does.
@@ -262,7 +263,7 @@ The one exception from the docs: C# scripts are named after their class in Pasca
 In Godot, a **scene** is a reusable tree of nodes saved to a file. Think of it as Unreal's Blueprint class, but lighter. Rules of thumb:
 
 - **One scene = one concept** (a player, a door, a health bar).
-- **Scenes should work alone.** You should be able to press `Cmd+R` (macOS) / `F6` (Windows) to run just that scene and see it behave. If it crashes because it expects a parent that isn't there, it is too coupled.
+- **Scenes should work alone.** You should be able to press `Cmd+R` (macOS) / `F6` (Windows/Linux) to run just that scene and see it behave. If it crashes because it expects a parent that isn't there, it is too coupled.
 - **Call down, signal up:** a parent may call methods on its children; children should emit signals and let the parent react. This keeps children reusable. (Detailed in `godot-scripting-deep-dive.md`.)
 - **Don't reach across the tree** with long paths like `get_node("../../UI/Health")`. If you need to, a signal or an autoload event bus is better.
 
@@ -270,7 +271,7 @@ In Godot, a **scene** is a reusable tree of nodes saved to a file. Think of it a
 
 ## 7. Autoloads: global scripts
 
-Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See `godot-gameflow.md` for a recommended set.
+Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See [gameflow](godot-gameflow.md) for a recommended set.
 
 Keep autoloads in `res://autoload/` so you can see at a glance what is global.
 
@@ -278,10 +279,7 @@ Keep autoloads in `res://autoload/` so you can see at a glance what is global.
 
 ## 8. Resources and data
 
-A custom `Resource` (`extends Resource` with `class_name`) lets you create data files in the editor: item stats, enemy definitions, dialogue. They are saved as `.tres` (text) or `.res` (binary).
-
-- Put the **script** and the **data files** in `res://resources/` (or next to the feature that uses them).
-- Remember resources are **shared by reference**: two nodes using the same `.tres` share one object. Use **Make Unique** in the Inspector, or `duplicate()` in code, when you want an independent copy.
+A **Resource** is a data object that can be saved to a file (`.tres` text format or `.res` binary). Examples: weapon stats, enemy configuration, dialogue, a material. Multiple scenes can share one Resource. This is different from a **Node**, which lives in the SceneTree and can process per frame. Put custom Resource scripts and their data in `resources/`.
 
 ---
 
@@ -289,67 +287,33 @@ A custom `Resource` (`extends Resource` with `class_name`) lets you create data 
 
 | Item | What it is | Commit to Git? |
 |---|---|---|
-| `project.godot` | Project settings, input map, autoloads | Yes |
+| `.godot/` | Import cache and editor state | **No** (regenerated) |
 | `*.tscn`, `*.tres`, `*.gd` | Your content | Yes |
+| `*.uid` | Sidecar resource identifiers (Godot 4.4+ for scripts/shaders) | Yes; keep with its source file |
 | `*.import` | Import settings for each asset | Yes |
-| `*.uid` | Stable unique ID per script/resource (Godot 4.4+), so references survive moves and renames | Yes |
-| `.godot/` | Cache (imported data, editor state) | **No** |
-| `export_presets.cfg` | Export settings | Yes (but may contain secrets: check) |
+| `export_presets.cfg` | Export target settings (no secrets) | Yes |
+| `export_presets.cfg` (contains a signing password) | Secret! | **No**; use environment variables or CI secrets instead |
 | `.DS_Store` | macOS folder metadata | **No** |
 
-**Why `.import` files are committed but `.godot/` is not:** `.import` files hold your choices (compression, looping). `.godot/` holds the generated result, which Godot rebuilds on open.
-
-**About `*.uid` files:** I am stating this from memory of Godot 4.4 changes, not from a source I checked this session. If your version does not create them, ignore the row.
-
-A starter `.gitignore` (the file that tells Git what to skip):
+A starter `.gitignore`:
 ```
-.godot/          # generated cache, rebuilt automatically
+.godot/
 .DS_Store        # macOS Finder metadata
-*.translation    # compiled translation files, regenerated from your CSV/PO
+*.tmp
 export/          # your exported builds
-builds/          # same idea, if you use this name instead
 ```
-If you use Git LFS for raw assets (section 4), also add a `.gitattributes` file, for example:
+
+For large editable source files, use Git LFS:
 ```
 *.psd filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
 ```
 
+**UID note (Godot 4.4):** resource UIDs let references survive resource moves/renames when the UID is valid and tracked. Godot 4.4 adds sidecar `.uid` files for scripts and shaders; commit these files and move them with their source files. Do not ignore `*.uid`. UID references complement rather than replace readable paths. See [ResourceUID in the Godot 4.4 class reference](https://docs.godotengine.org/en/4.4/classes/class_resourceuid.html) and the [Godot 4.4 release notes](https://godotengine.org/releases/4.4/index.html).
+
 ---
 
 ## 10. Moving and renaming files safely
 
-**Always move and rename inside Godot's FileSystem dock**, not in Finder/Explorer. Godot updates every reference to the file (scenes that use a script, scripts that `preload` a scene). If you move a file outside the editor, references break and you have to fix them by hand.
-
-If you did move something outside: Godot will show "Dependencies" errors when opening scenes; use the repair dialog, or fix the path in a text editor since `.tscn` files are plain text.
-
-**Exception:** source files in `art_source/` or `_source/` are invisible to Godot, so move them freely.
-
----
-
-## 11. Common mistakes
-
-1. **Organizing by type and never revisiting.** Switch to feature folders early.
-2. **Mixed-case filenames** causing export-only bugs (see section 5).
-3. **Moving files in Finder/Explorer**, breaking references.
-4. **One giant scene** with everything in it. Split into scenes you can run alone.
-5. **Putting game code in `addons/`.**
-6. **Committing `.godot/`**, which bloats the repo and creates merge conflicts.
-7. **Too many autoloads.** Each one is a hidden dependency for everything.
-8. **Deep nesting.** More than 3-4 folder levels usually means over-organizing.
-9. **Dumping `.psd`/`.blend` files into `res://` unprotected.** They slow imports, inflate exports, and clutter the dock. Use section 4.
-10. **Committing big binaries without Git LFS**, which permanently bloats the repository history.
-11. **Creating folders "just in case".** Empty structure is noise.
-
----
-
-## 12. Checklist for a new project
-
-- [ ] Decide where raw sources live (section 4) **before** the first art file is added.
-- [ ] Create the folder skeleton from section 3 (only the folders you need now).
-- [ ] Add the `.gitignore` from section 9 before the first commit.
-- [ ] Set up Git LFS for `.psd`/`.blend`/audio sessions if you will commit them.
-- [ ] Decide naming conventions (section 5) and stick to them.
-- [ ] Put reusable pieces in `components/`.
-- [ ] Register only essential autoloads.
-- [ ] Write the folder layout in your README so future-you remembers.
+- **Inside the Godot editor:** use the FileSystem dock to move/rename. Godot updates references.
+- **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts/shaders on Godot 4.4+, also move

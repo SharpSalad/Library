@@ -90,14 +90,19 @@ For skeletal characters you work with:
 You can read and set bone poses in code:
 ```gdscript
 @onready var skel: Skeleton3D = $Armature/Skeleton3D
-# find_bone() is an instance method: ask this Skeleton3D for its own bone index.
-@onready var head: int = skel.find_bone("Head")
-if head == -1:
-	push_warning("The Skeleton3D has no bone named Head")
+var head: int = -1
+
+func _ready() -> void:
+	# find_bone() is an instance method: ask this Skeleton3D for its own bone index.
+	head = skel.find_bone("Head")
+	if head == -1:
+		push_warning("The Skeleton3D has no bone named Head")
 
 func _process(_delta: float) -> void:
+	if head == -1:
+		return
 	var pose := skel.get_bone_global_pose(head)
-	# modify pose, then:
+	# Modify pose, then apply it to this Skeleton3D instance.
 	skel.set_bone_global_pose_override(head, pose, 1.0, true)
 ```
 (Method names and the preferred approach have changed between 4.x releases: see the next section for the modern route.)

@@ -1,6 +1,10 @@
 # Godot Gameflow and Suggested Gameplay Framework
 
-Companion to `godot-primer.md`. Assumes Godot 4.x.
+Companion to [project structure](godot-project-structure.md), the source of truth for the project folder layout, and [state machines](godot-state-machines.md). Assumes Godot 4.x.
+
+Last reviewed: 2026-12-01.
+
+Related notes: [UI and pausing](godot-ui.md), [saving](godot-save-load-export.md), [AI](godot-ai.md), and [project structure](godot-project-structure.md).
 
 ## 1. The problem Godot leaves to you
 
@@ -41,14 +45,9 @@ Each box is a **scene**. Moving between them is a **scene change**. Two ways to 
 1. **Replace the whole scene:** `get_tree().change_scene_to_file("res://scenes/level_1.tscn")`. Simple and fine for small games. The old scene is freed completely.
 2. **A persistent Main scene that swaps children:** a `Main` scene is always loaded and you add or remove the current Level/Menu as its child. This keeps persistent things (HUD, music, transition effects) alive across levels and gives you full control. Recommended once you have more than a couple of screens.
 
-### Suggested project layout
+### Persistent Main scene
 
-```
-Main (Node)                    <- main.tscn, the project's main scene
-├── World (Node)               <- the current level is added here
-├── UI (CanvasLayer)           <- HUD, menus, pause
-└── Transition (CanvasLayer)   <- fade in/out overlay
-```
+For a persistent Main scene, use a root with World, UI, and Transition children as shown in the small scene-tree sketch in section 6. **Put the scene and script in the folder structure from [godot-project-structure.md](godot-project-structure.md), which is the source of truth**; this note explains runtime ownership, not a second directory convention.
 
 Autoloads (Project Settings → Globals):
 
@@ -154,7 +153,7 @@ func _on_player_died() -> void:
     Game.change_state(Game.State.GAME_OVER)
 ```
 
-This is also the benefit of the **F6** / run-current-scene workflow: because the level spawns its own player, you can press run on any level and it works in isolation, with no menu needed.
+This is also the benefit of the **macOS Cmd+R / Windows/Linux F6** run-current-scene workflow: because the level spawns its own player, you can press run on any level and it works in isolation, with no menu needed.
 
 ## 7. Communication rules (so it does not become spaghetti)
 
@@ -229,7 +228,7 @@ Start a new run with `Game.run = RunData.new()`, and saving becomes saving one r
 
 A sequence that keeps you playable at every step. Do not build the framework before the game.
 
-1. **Player scene** moving and jumping in an empty test level. Run with F6.
+1. **Player scene** moving and jumping in an empty test level. Run with macOS Cmd+R / Windows/Linux F6.
 2. **Camera rig** (`godot-camera.md`).
 3. **A level scene** that spawns the player at a `Marker3D`.
 4. **A simple HUD** listening to one signal (`godot-ui.md`).
@@ -241,20 +240,9 @@ A sequence that keeps you playable at every step. Do not build the framework bef
 10. **Save/load** and a test **export** (`godot-save-load-export.md`). Export early to catch problems when they are cheap.
 11. **Polish:** animation, audio, screen shake, transitions.
 
-## 12. Folder structure that matches this
+## 12. Where the files go
 
-```
-res://
-├── autoloads/        game.gd, events.gd, audio.gd, save.gd
-├── scenes/
-│   ├── main.tscn
-│   ├── levels/       level_1.tscn ...
-│   ├── player/       player.tscn, player.gd
-│   ├── enemies/
-│   └── ui/           hud.tscn, main_menu.tscn, pause_menu.tscn
-├── resources/        stats, run_data, themes
-└── assets/           art, audio, fonts
-```
+Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout and explanations in [Godot Project Structure](godot-project-structure.md): keep `main.tscn` in a main-scene feature folder alongside its script; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. `godot-project-structure.md` owns the layout; this note owns the scene lifecycle and responsibilities. Godot does not require these names, so adapt the source-of-truth example consistently rather than maintaining two competing trees.
 
 ## 13. Common pitfalls
 
@@ -266,5 +254,5 @@ res://
 6. **Pause menu also paused** (Process Mode left on Inherit).
 7. **Signals connected to autoloads and never disconnected** from freed nodes. Disconnect in `_exit_tree`, or connect with objects that live as long as the autoload.
 8. **Relying on node order in the tree** for logic. Use explicit references or groups.
-9. **Testing only from the main menu.** Make every level runnable alone with F6 so iteration stays fast.
+9. **Testing only from the main menu.** Make every level runnable alone with macOS Cmd+R / Windows/Linux F6 so iteration stays fast.
 10. **Not exporting until the end.** Paths, case sensitivity and `user://` behave differently in an exported build.
