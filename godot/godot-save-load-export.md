@@ -103,9 +103,11 @@ func load_data(d: Dictionary) -> void:
 
 ```gdscript
 # In the save manager:
-var all := []
-for node in get_tree().get_nodes_in_group("persist"):
-    all.append(node.save())
+func collect_save_data() -> Array:
+    var all := []
+    for node in get_tree().get_nodes_in_group("persist"):
+        all.append(node.save())
+    return all
 ```
 
 This keeps each object responsible for its own data, which is the same "composition" thinking as the rest of Godot.
@@ -123,10 +125,11 @@ extends Resource
 ```
 
 ```gdscript
-var data := SaveData.new()
-data.health = 7
-ResourceSaver.save(data, "user://save.tres")        # .tres = text, .res = binary
-var loaded := ResourceLoader.load("user://save.tres") as SaveData
+func save_and_reload() -> SaveData:
+    var data := SaveData.new()
+    data.health = 7
+    ResourceSaver.save(data, "user://save.tres")        # .tres = text, .res = binary
+    return ResourceLoader.load("user://save.tres") as SaveData
 ```
 
 Pros: typed fields, no manual dictionary keys. **Security caveat:** resource files can refer to custom/script-backed resources, and loading serialized resources is not a safe way to accept untrusted input. Only load resource files you trust; for downloaded or shared saves, prefer a validated data format such as JSON.

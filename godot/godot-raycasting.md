@@ -85,11 +85,14 @@ The result is a **Dictionary**, empty if nothing was hit. By default, a ray quer
 | `shape` | Index of the shape hit within the collider |
 
 ```gdscript
-var hit := shoot(muzzle.global_position, muzzle.global_position - muzzle.global_basis.z * 50.0)
-if hit:                                  # empty Dictionary is falsy
-	var target = hit.collider
-	if target.has_method("take_damage"):
-		target.take_damage(10)
+@onready var muzzle: Node3D = $Muzzle
+
+func fire() -> void:   # call from _physics_process when the fire input is pressed
+	var hit := shoot(muzzle.global_position, muzzle.global_position - muzzle.global_basis.z * 50.0)
+	if hit:                                  # empty Dictionary is falsy
+		var target = hit.collider
+		if target.has_method("take_damage"):
+			target.take_damage(10)
 ```
 
 **When to call it:** use `_physics_process` (or a function called from there) for physics queries. Physics state is updated on physics ticks and can be locked/out of date during render-frame callbacks; querying on physics ticks avoids inconsistent results. A `RayCast3D` node caches a result each physics frame, so reading it in `_process` may be one physics tick old. If you change its target and need an immediate refreshed result, call `force_raycast_update()`. For expensive repeated queries, stagger or throttle checks instead of casting every render frame.

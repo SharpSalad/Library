@@ -38,17 +38,19 @@ func _process(delta: float) -> void:
 `sin` outputs -1 to 1 smoothly. Multiply the input to change speed, multiply the output to change size. Use for floating pickups, idle breathing, hovering enemies.
 
 ### Squash and stretch
-Scale on one axis while compensating on another so volume feels preserved:
+Scale on one axis while compensating on another so volume feels preserved (in a `CharacterBody3D` script, where `velocity` exists):
 ```gdscript
-var s := 1.0 + velocity.y * 0.002
-scale = Vector3(1.0 / s, s, 1.0 / s)
+func _physics_process(_delta: float) -> void:
+	var s := 1.0 + velocity.y * 0.002
+	scale = Vector3(1.0 / s, s, 1.0 / s)
 ```
 
 ### Procedural walk bob and lean
 Tilt the body toward the movement direction:
 ```gdscript
-var target_tilt := -velocity.x * 0.02
-rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
+func _physics_process(delta: float) -> void:
+	var target_tilt := -velocity.x * 0.02
+	rotation.z = lerp_angle(rotation.z, target_tilt, 1.0 - exp(-10.0 * delta))
 ```
 `lerp_angle` interpolates angles correctly across the 360/0 wraparound (a plain `lerp` would spin the long way).
 
@@ -164,13 +166,17 @@ The leg motion looks alive and adapts to any terrain with no authored walk cycle
 
 To turn a node toward a target:
 ```gdscript
-look_at(target.global_position, Vector3.UP)   # snaps instantly; -Z faces target
+func face_target_instantly(target: Node3D) -> void:
+	look_at(target.global_position, Vector3.UP)   # snaps instantly; -Z faces target
 ```
 Smooth version:
 ```gdscript
-var dir := (target.global_position - global_position).normalized()
-var target_basis := Basis.looking_at(dir, Vector3.UP)
-basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
+@export var target: Node3D
+
+func _process(delta: float) -> void:
+	var dir := (target.global_position - global_position).normalized()
+	var target_basis := Basis.looking_at(dir, Vector3.UP)
+	basis = basis.slerp(target_basis, 1.0 - exp(-8.0 * delta))
 ```
 `slerp` (spherical interpolation) smoothly blends rotations. Limit the turn angle for realistic head tracking: clamp the angle so heads don't rotate 180 degrees.
 
