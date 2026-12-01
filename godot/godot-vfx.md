@@ -2,6 +2,13 @@
 
 Companion to `godot-primer.md`. Covers particles, shaders, lights, post-processing and common effect recipes. Unreal equivalents: Niagara/Cascade, Materials, Post Process Volume. Shortcuts are macOS first, then Windows/Linux.
 
+Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+
+
+**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+
+Related notes: [coroutines and tweening](godot-coroutines-tweening.md), [camera effects](godot-camera.md), [audio](godot-audio.md), and [animation](godot-animation.md).
+
 ---
 
 ## 1. The toolbox
@@ -59,7 +66,7 @@ func spawn_effect(scene: PackedScene, pos: Vector3) -> void:
 	fx.emitting = true
 	fx.finished.connect(fx.queue_free)   # `finished` fires after a one-shot completes
 ```
-The `finished` signal on `GPUParticles` exists in Godot 4.2 and later; on older versions use a timer matching Lifetime.
+For a one-shot `GPUParticles3D`, `finished` is emitted after all active particles finish, so it is the reliable cleanup point rather than a guessed timer. Confirm signal availability in the class reference for the exact Godot version you target.
 
 ### Testing
 Select the node and use the **Particles** toolbar at the top of the viewport to restart the preview. Watching it loop in the editor is the fastest way to tune.
@@ -75,7 +82,7 @@ A **shader** is a small program run on the GPU for every vertex or pixel. Godot'
 
 Create: select a mesh/sprite -> Material -> New **ShaderMaterial** -> Shader -> New Shader (choose type: Spatial for 3D, CanvasItem for 2D, Particles, Sky, Fog).
 
-A tiny CanvasItem example: flash white on hit.
+A tiny CanvasItem example: flash white on hit. For tween sequencing and parameter animation, see the [canonical tweening note](godot-coroutines-tweening.md).
 ```glsl
 shader_type canvas_item;
 
@@ -100,14 +107,52 @@ t.tween_method(func(v): mat.set_shader_parameter("flash", v), 1.0, 0.0, 0.15)
 
 **Visual Shader** (graph editor) builds shaders with nodes, like Unreal's material editor. Good for learning; text shaders are more compact once you are comfortable.
 
-### Common shader effects
-- **Dissolve:** compare a noise texture to a threshold uniform, `discard` pixels below it, and add a glowing edge near the threshold.
-- **Outline:** extra pass (`next_pass` material with inverted normals) or edge detection post-process.
-- **Scrolling UV:** `UV + TIME * speed` for water, conveyor belts, energy beams.
-- **Fresnel (rim light):** brightness based on view angle; shields and holograms.
-- **Vertex displacement:** move vertices with sine/noise for waves and swaying grass.
+### Dissolve shader (3D)
+A dissolve samples a grayscale noise texture and discards fragments below a moving threshold. The narrow band above the threshold is tinted as a bright rim, making the cut edge readable. Assign a tiling `NoiseTexture2D` to `noise_texture`; adjust `dissolve_amount` from 0 (whole mesh) toward 1 (gone). This is an opaque cutout effect; use a separate transparent material if the effect needs soft translucent pixels.
+```glsl
+shader_type spatial;
 
-Useful built-ins: `TIME` (seconds), `UV`, `COLOR`, `ALBEDO`, `EMISSION`, `NORMAL`.
+uniform sampler2D noise_texture;
+uniform float dissolve_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_width : hint_range(0.001, 0.2) = 0.04;
+uniform vec4 edge_color : source_color = vec4(1.0, 0.35, 0.05, 1.0);
+
+void fragment() {
+	float noise_value = texture(noise_texture, UV).r;
+	if (noise_value < dissolve_amount) {
+		discard;
+	}
+	float edge = 1.0 - smoothstep(dissolve_amount, dissolve_amount + edge_width, noise_value);
+	ALBEDO = vec3(0.2, 0.55, 0.9);
+	EMISSION = edge_color.rgb * edge;
+}
+```
+Animate `dissolve_amount` from 0 to 1 with a shader-parameter tween. Noise values below the threshold disappear; values within `edge_width` create the glowing band. The material’s base color and the rim color are intentionally separate.
+
+### 2D texture outline shader
+This `CanvasItem` example draws an outline around the opaque pixels of a sprite. It samples four neighboring texels; increasing `outline_width` makes the outline thicker, while many samples increase GPU work. Set the shader material’s `outline_color` in the Inspector or from code.
+```glsl
+shader_type canvas_item;
+
+uniform vec4 outline_color : source_color = vec4(1.0, 0.8, 0.1, 1.0);
+uniform float outline_width : hint_range(0.0, 8.0) = 1.0;
+
+void fragment() {
+	vec4 base = texture(TEXTURE, UV);
+	vec2 step_uv = TEXTURE_PIXEL_SIZE * outline_width;
+	float around = 0.0;
+	around = max(around, texture(TEXTURE, UV + vec2(step_uv.x, 0.0)).a);
+	around = max(around, texture(TEXTURE, UV - vec2(step_uv.x, 0.0)).a);
+	around = max(around, texture(TEXTURE, UV + vec2(0.0, step_uv.y)).a);
+	around = max(around, texture(TEXTURE, UV - vec2(0.0, step_uv.y)).a);
+	if (base.a < 0.01 && around > 0.01) {
+		COLOR = outline_color;
+	} else {
+		COLOR = base;
+	}
+}
+```
+The outline appears only on transparent pixels next to a visible texel, so the sprite’s original colors stay intact. This is a simple four-direction outline; diagonal samples or a dedicated outline pass can give a smoother result.
 
 **Shader tip:** the shader editor's built-in autocompletion shows available variables for the current shader type; use it to discover them.
 
@@ -147,16 +192,16 @@ A `ColorRect` covering the screen on a `CanvasLayer` with a shader that reads `h
 
 ## 6. Screen shake and hit stop (game feel)
 
-**Screen shake:** add a random offset to a camera (or its pivot) that decays over time (see `godot-camera.md`).
+**Screen shake:** add a random offset to a camera (or its pivot) that decays over time; see [camera effects](godot-camera.md).
 
 **Hit stop (freeze frame):** briefly slow the game on a strong hit.
 ```gdscript
 func hit_stop(duration := 0.06, scale := 0.05) -> void:
 	Engine.time_scale = scale
-	await get_tree().create_timer(duration * scale, true, false, true).timeout
+	await get_tree().create_timer(duration, true, false, true).timeout
 	Engine.time_scale = 1.0
 ```
-`Engine.time_scale` slows everything. Because the timer is also scaled, the wait is multiplied by `scale`. The last argument (`ignore_time_scale`) exists in Godot 4.x for `create_timer`; check your version. Keep durations tiny: 50-100 ms is already strong.
+`Engine.time_scale` slows gameplay and, by default, also slows `SceneTree.create_timer()`. Passing `ignore_time_scale = true` (the fourth argument) makes the timer measure real elapsed time, so do not multiply `duration` by `scale` as well. Otherwise the hit stop lasts much longer than intended. The timer still waits while the tree is paused because `process_always` is `true`. Keep durations tiny: 50-100 ms is already strong.
 
 ---
 

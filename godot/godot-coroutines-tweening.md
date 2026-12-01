@@ -2,6 +2,13 @@
 
 Companion to `godot-primer.md` and `godot-scripting-deep-dive.md`. This covers how to do things *over time*: waiting, sequencing, and animating values. If you come from Unreal this is the equivalent of the **Delay** node, **Timelines** and **Lerp/Curve** workflows. Shortcuts are macOS first, then Windows/Linux.
 
+Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+
+
+**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+
+Related notes: [authored animation timelines](godot-animation.md), [VFX recipes](godot-vfx.md), [audio crossfades](godot-audio.md), and [camera smoothing](godot-camera.md).
+
 ---
 
 ## 1. The problem
@@ -45,7 +52,12 @@ await button.pressed                           # a UI click
 await some_function()                          # another coroutine
 ```
 
-`get_tree().create_timer(seconds)` makes a lightweight one-shot timer that cleans itself up. It is the quickest way to delay.
+`get_tree().create_timer(seconds, process_always, process_in_physics, ignore_time_scale)` makes a lightweight one-shot timer that cleans itself up. Defaults are `true, false, false`:
+- `process_always = true`: keep counting while the SceneTree is paused. Set `false` to pause this timer with the tree.
+- `process_in_physics = false`: update on process frames. Set `true` to emit at the end of a physics frame.
+- `ignore_time_scale = false`: normal default means `Engine.time_scale` affects its countdown. Set `true` to count real elapsed time regardless of game speed.
+
+For example, `create_timer(2.0, false, true, true)` waits two real seconds, pauses with the tree, and checks completion on physics frames. Usually you can use the shorter default call; use named comments or explicit arguments when a timing behavior matters.
 
 ### Getting a value back
 
@@ -66,7 +78,7 @@ This surprises people: **forgetting `await` on the call means the caller runs on
 
 1. **The node is freed while waiting.** If the node is deleted during the wait, the function resumes on a dead object or is simply dropped. Check `is_instance_valid(self)` after long awaits if the node might disappear. (Godot cancels the continuation if the *object* is freed, but any other references you hold may be stale.)
 2. **Overlapping runs.** Calling `flash_and_hide()` twice quickly runs two copies interleaved. Guard with a flag, or use a Tween you can kill (see below).
-3. **Pausing.** `create_timer(sec)` keeps counting while the tree is paused unless you pass `process_always` as `false`: `create_timer(sec, false)`. The second argument controls whether the timer ignores pause.
+3. **Pausing and time scale.** By default a SceneTree timer processes while the tree is paused and is affected by `Engine.time_scale`. Set the second argument (`process_always`) to `false` to pause with the tree; use the fourth (`ignore_time_scale`) to opt out of time scaling. These are different settings.
 4. **Hard to cancel.** There is no built-in "stop this coroutine". If you need cancellation, use a Tween or a state variable.
 
 ---
@@ -160,7 +172,7 @@ func show_panel() -> void:
 	_tween.tween_property(self, "modulate:a", 1.0, 0.25)
 ```
 
-**Tweens are bound to the node that created them** (`create_tween()` on a node): they stop automatically when that node is freed. `get_tree().create_tween()` makes one not bound to a node.
+**Tween lifetime and binding:** `create_tween()` called on a `Node` is bound to that node, so it is killed if the node is freed. By contrast, `get_tree().create_tween()` creates a tree-owned tween with no node binding; it can keep running after the initiating node disappears. Bind it explicitly with `tween.bind_node(node)` (or create it from that node) when cleanup should follow a particular node. Choose an unbound tween only when its lifetime should outlast its caller. Pause behavior is separate from binding: tree pause modes determine whether a bound tween continues while paused.
 
 **Tweens are not reusable.** Once finished, create a new one. (This differs from Godot 3's `Tween` *node*, which older tutorials still show. If a tutorial adds a Tween node to the scene, it is for Godot 3.)
 
@@ -231,7 +243,7 @@ A common mistake is `position = position.lerp(target, 0.1)` every frame. It runs
 ```gdscript
 position = position.lerp(target, 1.0 - exp(-speed * delta))
 ```
-`speed` around 5-15 feels natural. The `exp` term makes the result the same regardless of frame rate. (Same pattern as in `godot-camera.md`.)
+`speed` around 5-15 feels natural. The `exp` term makes the result the same regardless of frame rate. (See [camera smoothing](godot-camera.md) for its use in a camera.)
 
 ---
 
@@ -240,9 +252,10 @@ position = position.lerp(target, 1.0 - exp(-speed * delta))
 1. **Forgetting `await`** when calling a coroutine whose result you need.
 2. **Two tweens on the same property** fighting. Kill the old one first.
 3. **Reusing a finished tween.** Create a fresh one.
-4. **Following Godot 3 tutorials** that add a Tween node.
-5. **Delaying with a long chain of timers** for complex sequences. Use `AnimationPlayer` or a tween chain.
-6. **Tween on a node that gets freed.** Fine for node-bound tweens, but callbacks referencing other freed objects will error.
-7. **Animating in `_process` what a Tween would do** in two lines.
-8. **Pause surprises.** Decide whether UI tweens should ignore pause.
-9. **Using the wrong property string.** `"position:x"` works; `"position.x"` does not.
+4. **Unbound tree tweens outliving their owner.** Create a tween from the owning node or call `bind_node()` when freeing that node should stop it.
+5. **Following Godot 3 tutorials** that add a Tween node.
+6. **Delaying with a long chain of timers** for complex sequences. Use `AnimationPlayer` or a tween chain.
+7. **Tween on a node that gets freed.** Fine for node-bound tweens, but callbacks referencing other freed objects will error.
+8. **Animating in `_process` what a Tween would do** in two lines.
+9. **Pause surprises.** Decide whether UI tweens should ignore pause.
+10. **Using the wrong property string.** `"position:x"` works; `"position.x"` does not.

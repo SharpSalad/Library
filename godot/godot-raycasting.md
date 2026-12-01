@@ -2,13 +2,20 @@
 
 Companion to `godot-primer.md`. A raycast asks the physics world: "if I shoot an invisible line from A to B, what does it hit first?" It is the tool behind line of sight, ground detection, mouse picking, hitscan weapons, and interaction prompts. Shortcuts are macOS first, then Windows/Linux.
 
+Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+
+
+**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+
+Related notes: [enemy line of sight](godot-ai.md) and [procedural foot placement](godot-procedural-animation.md).
+
 ---
 
 ## 1. The concept
 
 A **ray** is a line with a start point and an end point (or a direction and length). The physics engine checks every collider along that line and tells you about the **first** one hit: where, which object, and which way its surface faces.
 
-Unreal equivalent: **Line Trace by Channel**. Godot's "channel" system is **collision layers and masks** (see `godot-notes.md`).
+Unreal equivalent: **Line Trace by Channel**. Godot uses **collision layers and masks** instead: a collider belongs to one or more numbered layers, while a query mask selects the layers it can detect. For example, a mask containing only layer 3 ignores objects on all other layers. The bit-mask examples below show how to combine layer bits; readable layer names can be configured under Project Settings.
 
 ---
 
@@ -66,7 +73,7 @@ func shoot(from: Vector3, to: Vector3) -> Dictionary:
 	return space.intersect_ray(query)
 ```
 
-The result is a **Dictionary**, empty if nothing was hit. If it hit something it contains:
+The result is a **Dictionary**, empty if nothing was hit. By default, a ray query uses collision mask `1` (layer 1), collides with bodies, does not collide with areas, and does not hit from inside a shape; set the query properties explicitly when your use case differs. Exact defaults are version-specific, so check `PhysicsRayQueryParameters3D` in your Godot version. If it hit something it contains:
 
 | Key | Meaning |
 |---|---|
@@ -85,7 +92,7 @@ if hit:                                  # empty Dictionary is falsy
 		target.take_damage(10)
 ```
 
-**When to call it:** only inside `_physics_process` (or a function called from there). Calling it from `_process` can return wrong results or errors because the physics space may be locked or out of date.
+**When to call it:** use `_physics_process` (or a function called from there) for physics queries. Physics state is updated on physics ticks and can be locked/out of date during render-frame callbacks; querying on physics ticks avoids inconsistent results. A `RayCast3D` node caches a result each physics frame, so reading it in `_process` may be one physics tick old. If you change its target and need an immediate refreshed result, call `force_raycast_update()`. For expensive repeated queries, stagger or throttle checks instead of casting every render frame.
 
 **The 2D version** is the same idea with `PhysicsRayQueryParameters2D` and `get_world_2d().direct_space_state`.
 
@@ -121,7 +128,20 @@ func get_mouse_world_hit(camera: Camera3D, max_dist := 1000.0) -> Dictionary:
 - `project_ray_origin` converts a screen pixel into a 3D start point on the camera.
 - `project_ray_normal` gives the direction that pixel looks toward.
 
-For your tilted top-down camera this is how you aim, click-to-move, or find the ground point under the cursor. If you only need the point on a flat plane, you can skip physics: `Plane(Vector3.UP, 0).intersects_ray(from, dir)` returns the intersection, and is cheaper.
+For your tilted top-down camera this is how you aim, click-to-move, or find the ground point under the cursor. If you only need the point on a flat plane, you can skip physics: intersect the camera ray with a `Plane` instead. The plane normal points up, and `d = 0.0` places it at world Y=0; `intersects_ray` returns no point when the ray is parallel to the plane or points away from it.
+```gdscript
+func mouse_ground_point(camera: Camera3D) -> Variant:
+	var mouse := get_viewport().get_mouse_position()
+	var from := camera.project_ray_origin(mouse)
+	var direction := camera.project_ray_normal(mouse)
+	return Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
+
+func handle_click(camera: Camera3D) -> void:
+	var point: Variant = mouse_ground_point(camera)
+	if point != null:
+		print("Ground point: ", point)
+```
+This plane is at the world origin; use a different plane distance or normal for another surface. The return is nullable, so check for `null` before using it as a `Vector3`.
 
 ---
 

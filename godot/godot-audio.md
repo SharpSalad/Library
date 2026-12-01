@@ -2,6 +2,13 @@
 
 Companion to `godot-primer.md`. Covers playing sounds, music, the mixing system and common patterns. Unreal equivalents: Sound Cue/MetaSounds, Sound Class/Submix, Attenuation. Shortcuts are macOS first, then Windows/Linux.
 
+Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+
+
+**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+
+Related notes: [coroutines and tweening](godot-coroutines-tweening.md), [animation-synced sound](godot-animation.md), and [saving settings](godot-save-load-export.md).
+
 ---
 
 ## 1. The three layers
@@ -49,7 +56,7 @@ func jump() -> void:
 	sfx.play()
 ```
 
-**Gotcha:** calling `play()` on a player that is already playing restarts it (unless polyphony allows overlap). For rapid sounds (footsteps, gunfire) set **Max Polyphony** above 1, or spawn a one-shot player per sound.
+**Polyphony** is the number of simultaneous voices allowed from one player. With **Max Polyphony** at 1 (the usual default), calling `play()` while that player is already playing restarts its stream instead of layering another sound. Raise the limit for rapid footsteps or gunfire that should overlap; use a separate one-shot player when each sound needs independent position, pitch, or lifetime.
 
 ---
 
@@ -137,7 +144,10 @@ player.pitch_scale = randf_range(0.92, 1.08)
 - **Adaptive music:** `AudioStreamInteractive` (Godot 4.3+) supports clips and transitions between them; `AudioStreamSynchronized` layers stems in sync. Check your version's docs.
 
 ```gdscript
+var _current: AudioStreamPlayer  # Keep the active track reference on this persistent music manager.
+
 func crossfade_to(new_stream: AudioStream, time := 1.0) -> void:
+	var old := _current  # Snapshot the outgoing track before changing the active reference.
 	var fade_in := AudioStreamPlayer.new()
 	fade_in.stream = new_stream
 	fade_in.volume_db = -80.0
@@ -146,11 +156,14 @@ func crossfade_to(new_stream: AudioStream, time := 1.0) -> void:
 	fade_in.play()
 	var t := create_tween().set_parallel(true)
 	t.tween_property(fade_in, "volume_db", 0.0, time)
-	t.tween_property(_current, "volume_db", -80.0, time)
+	if is_instance_valid(old):
+		t.tween_property(old, "volume_db", -80.0, time)
 	await t.finished
-	_current.queue_free()
+	if is_instance_valid(old):
+		old.queue_free()
 	_current = fade_in
 ```
+Initialize `_current` to the player already playing the current track (or handle it as `null` on the first call). The snapshot prevents the completion step from freeing the wrong track if `_current` is reassigned. For a production manager, also serialize or cancel overlapping crossfade requests so two fades do not compete. This code assumes the manager outlives both players.
 
 ---
 
