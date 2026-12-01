@@ -4,32 +4,37 @@ Last reviewed: 2026-12-01
 
 ## Related notes
 
-- [Scripting deep dive](godot-scripting-deep-dive.md)
-- [State machines](godot-state-machines.md)
-- [Project structure](godot-project-structure.md)
-- [Camera notes](godot-camera.md)
-- [Animation](godot-animation.md)
-- [Procedural animation](godot-procedural-animation.md)
-- [Raycasting](godot-raycasting.md)
-- [Save/load/export](godot-save-load-export.md)
-- [UI](godot-ui.md)
-- [AI](godot-ai.md)
-- [Game flow](godot-gameflow.md)
-- [Tips](godot-tips.md)
+- [GDScript deep dive](godot-scripting-deep-dive.md) — language, callbacks, signals, and scene instancing.
+- [Godot tips](godot-tips.md) — editor workflow and quick reminders.
+- [Project structure](godot-project-structure.md) — organizing scenes and files.
 
-## 1. The mental model
+
+I'm assuming Godot 4.x. Everything below is stable across the 4.x versions.
+
+## 1. The core mental model: Nodes, Scenes, the SceneTree
 
 Almost everything in Godot follows from three ideas.
 
-1. **A project is a folder.** Godot reads the folder and its `project.godot` settings file.
-2. **A game is a tree of nodes.** Nodes are the pieces; a saved tree is a scene.
-3. **A scene is a reusable composition.** Scenes can contain other scenes, so your game is a tree of trees.
+- **Node:** the single building block. A node has a name, a type (e.g. `Sprite2D`, `Camera3D`, `Timer`), properties, and it can have children. There is no Actor/Component split as in Unreal: a "character" is just a node with child nodes (mesh, collider, camera) that each do one job.
+- **Scene:** a tree of nodes saved to a file (`.tscn`). A scene can be *instanced* inside another scene, where it appears as a single node. A scene therefore plays the role of both Unreal's Blueprint class (a reusable player, enemy or bullet) and its Level (a world built from instances). Godot makes no distinction: a level is just a scene containing other scenes.
+- **SceneTree:** the one live tree of nodes while the game runs. The engine loads your main scene, attaches it under a root node, and every frame walks the tree calling each node's callbacks. A node only "lives" (processes, draws, receives input) while it's inside this tree.
+
+Children inherit their parent's transform (position, rotation and scale), so moving a parent moves everything under it. This is why a character's mesh and collider are children of its body.
+
+Godot has no built-in gameplay framework: no GameMode, PlayerController or Pawn. You build that structure yourself from nodes.
 
 ## 2. The editor
 
-The main panels are the **Scene** tree, **FileSystem**, **Inspector**, and the central 2D/3D viewport. Select a node to change its properties in the Inspector. Drag files from FileSystem into the scene or viewport to use them.
+- **Scene dock (top-left):** the node tree of the scene you're editing.
+- **FileSystem dock (bottom-left):** your project folder. Paths start with `res://`, meaning the project root.
+- **Inspector (right):** properties of the selected node.
+- **Node dock (tab next to Inspector):** the selected node's signals and groups (both explained in section 5).
+- **Center workspace:** switchable between 2D, 3D and Script views. The script editor is built in.
+- **Bottom panel:** Output (your `print()` logs), Debugger (errors, profiler), Animation, and so on.
 
-Godot's editor and engine are the same application. Press **F6** to run the current scene or **F5** to run the project (which starts the configured main scene).
+**F5** runs the project's main scene, which you set the first time you press it. **F6** runs the scene you currently have open. Being able to test any scene in isolation is a big part of the Godot workflow.
+
+While the game runs, the Scene dock gains a **Remote** tab showing the live SceneTree. You can inspect and edit running nodes there.
 
 ## 3. What's on disk
 
@@ -37,18 +42,20 @@ Godot's editor and engine are the same application. Press **F6** to run the curr
 - **`.tscn`:** scenes, in plain text.
 - **`.gd`:** GDScript files.
 - **`.tres`:** resources (see section 6), in plain text.
-- **`.godot/`:** generated editor/import cache; usually don't commit it.
+- **`.godot/`:** the engine's cache of imported assets. It is regenerated automatically, so it is the one folder to put in `.gitignore`.
+- **`*.import`:** files that appear next to assets (a PNG, a GLB) and store their import settings. Commit these.
 
-The plain-text formats are a feature: they work well with Git and can be diffed and reviewed.
+Since nearly everything is text, Git works well: diffs are readable, and you don't need the binary-asset locking you would in Unreal.
 
 ## 4. Scripting
 
-A script is attached to a node and extends that node's type:
+GDScript is Godot's Python-like language. A script is a class that extends a node type, and you attach it to a node to give that node custom behavior. One node can hold one script.
 
 ```gdscript
-extends CharacterBody3D
+extends CharacterBody3D   # this script IS a CharacterBody3D with extras
 
-@export var speed := 6.0
+@export var speed: float = 6.0          # @export shows the variable in the Inspector
+@onready var mesh: MeshInstance3D = $MeshInstance3D   # explained below
 
 func _ready() -> void:
     print("I'm in the tree and my children are ready")
@@ -60,79 +67,93 @@ func _physics_process(delta: float) -> void:
     pass  # fixed rate, 60 times/second by default
 ```
 
-Indent with **tabs** in the official style. `@export` makes a property editable in the Inspector. `_ready()` runs once the node and its children are in the scene tree.
+**Lifecycle callbacks** are functions the engine calls for you (they start with `_`):
+
+- **`_ready()`:** called once when the node and all its children have entered the tree. Children get `_ready` before parents, so a parent can safely use its children there. It is similar to BeginPlay.
+- **`_process(delta)`:** called every rendered frame. `delta` is the number of seconds since the last frame. Use it for visuals and non-physics logic.
+- **`_physics_process(delta)`:** called at a fixed tick, independent of framerate. All movement and collision code goes here so physics behaves the same at 30 or 144 FPS.
+- **`_input(event)` and `_unhandled_input(event)`:** called when an input event occurs. The "unhandled" one only fires if the UI didn't consume the event, so it is the usual choice for gameplay.
 
 **Getting other nodes:**
 
-- `$Child` is shorthand for `get_node("Child")`.
-- `$"Path/To/Node"` addresses a descendant.
-- Prefer exported node references or groups when a hard-coded path becomes brittle.
+- **`$MeshInstance3D`:** shorthand for `get_node("MeshInstance3D")`, a path relative to this node.
+- **`@onready`:** delays a variable's assignment until just before `_ready`. This is needed because children don't exist yet when the script is first constructed.
+- **Cache node references:** use `@onready var` for nodes used repeatedly instead of calling `get_node()` or `$` inside `_process()`. Each lookup resolves a path through the scene tree; `@onready` resolves it once when the node is ready.
+
+**Typing** is optional (`var x: float`, or `var x := 5.0` to infer it). Use it, because it gives you autocomplete, earlier errors and faster code.
 
 ## 5. How nodes talk to each other
 
 The rule of thumb is "call down, signal up."
 
-- A parent can call a method on its child.
-- A child emits a **signal** to announce something; a parent or sibling listens.
-- Groups let unrelated nodes share a role, e.g. `get_tree().get_nodes_in_group("enemies")`.
+- **Calling down:** a parent knows its children, so it calls their functions directly (`$Gun.shoot()`).
+- **Signals:** a node announces that something happened, without knowing who listens. Other nodes connect a function to the signal. They are the equivalent of Unreal's event dispatchers and delegates. For example, a `Button` emits `pressed` and an `Area3D` emits `body_entered`. You can define your own:
 
 ```gdscript
 signal died
 # ...
 died.emit()                    # announce it
+player.died.connect(_on_player_died)   # elsewhere: subscribe
 ```
 
-Signals keep the sender from needing to know who is listening.
+  Signals keep a child scene reusable, because it never references its parent.
+- **Groups:** tags on nodes (e.g. "enemies"). You can fetch or call everything in a group through the tree.
+- **Autoloads:** scripts or scenes registered in Project Settings that the engine loads at startup and keeps alive across scene changes. They are accessible globally by name, which makes them Godot's singleton. Use them for things like game state or an audio manager.
 
 ## 6. Resources
 
-A **Resource** is data you can save and reuse: a texture, material, audio stream, or your own data class. Scenes are also resources. The Inspector can create and edit them; resources are commonly saved as `.tres` files.
+A **Resource** is a data object, as opposed to a node, which is a behavior object. Meshes, textures, collision shapes, materials and audio are all resources, and nodes reference them. A `MeshInstance3D` node, for example, displays a `Mesh` resource.
+
+Resources are shared by reference: if two nodes use the same material, editing it changes both. The Inspector's "Make Unique" option makes a separate copy when you don't want that.
+
+You can define your own resource types (`extends Resource`) for things like item stats, similar to Unreal's Data Assets.
 
 ## 7. Input
 
-Define named actions in **Project > Project Settings > Input Map** (e.g. `move_left`, `jump`). Then query those actions rather than checking raw keycodes:
+In **Project Settings → Input Map** you define named **actions** ("jump", "move_left") and bind keys or gamepad buttons to them. Code only refers to action names:
 
 ```gdscript
-if Input.is_action_just_pressed("jump"):
-    jump()
+Input.is_action_just_pressed("jump")   # true only on the frame it was pressed
+Input.get_vector("move_left", "move_right", "move_up", "move_down")
+# returns a Vector2 from 4 actions, already normalized, with stick deadzones handled
 ```
 
-This lets players remap controls and supports keyboard, controller, and other devices through the same action.
+There are two styles. Polling (`Input.…` inside `_physics_process`) suits continuous input such as movement. Events (`_unhandled_input`) suit one-off presses.
 
 ## 8. Physics
 
-Use the physics node that fits the job:
+Physics objects are nodes, with 2D and 3D versions of each:
 
 - **StaticBody:** doesn't move (floors, walls).
-- **CharacterBody:** scripted character movement; call `move_and_slide()`.
-- **RigidBody:** engine-driven physical simulation.
-- **Area:** detects overlaps without acting as a solid body.
+- **RigidBody:** fully simulated by the physics engine (crates, debris).
+- **CharacterBody:** moved by your code, but with collision help. You set its `velocity` and call `move_and_slide()`, which moves it, slides it along obstacles, and tells you things like `is_on_floor()`. This is the one you use for a player.
+- **Area:** detects overlaps without blocking (triggers, pickups, hitboxes).
 
-Do physics movement in `_physics_process()`. For `CharacterBody3D`, set `velocity`, then call `move_and_slide()`.
+A body has no shape on its own. It needs a **CollisionShape** child node that holds a Shape resource (capsule, box, etc.). The editor shows a warning icon until you add one.
+
+**Layers and masks:** each body has a *layer* (what I am) and a *mask* (what I want to detect). A can detect B when A's mask includes one of B's layers; configure reciprocal masks if both sides need to detect each other.
 
 ## 9. Coordinates
 
-Godot is **Y-up** in 3D, and a camera looking forward faces **-Z**. In 2D, X goes right and Y goes down. A node's local `position` is relative to its parent; `global_position` is in world space.
+- **3D:** Y is up, units are meters, and "forward" is **-Z**. Unreal uses Z up and X forward, so this will trip you up at first.
+- **2D:** units are pixels, the origin is top-left, and **Y points down**.
+
+2D and 3D are separate engines with separate node families (`Node2D` and `Node3D` descendants). You pick one per game world.
 
 ## 10. A decision for your controller: 2D or 3D?
 
 "Top-down inclined with jumping" can be built two ways:
 
-- **2D:** use `CharacterBody2D`, `TileMapLayer`, and a 2D camera. A tilted look can be achieved with art and layering, but jump height is mostly a visual effect.
-- **3D:** use `CharacterBody3D`, a sloped/isometric camera, and 3D collision. A real jump and height-dependent terrain are easier to model.
+- **3D with a tilted camera:** height is a real axis, so gravity, jumping and floor detection work out of the box. This is the fastest way to prototype.
+- **2D (Zelda-style 3/4 view):** there's no height axis. You'd fake jumping by tracking a height variable yourself and visually offsetting the sprite above a shadow. It's more work, but right for pixel art.
 
-For a prototype with meaningful jumping and slopes, 3D is usually the simpler foundation. Keep movement on the X/Z ground plane and reserve Y for height:
+Here is the 3D version as a preview, since it uses everything above:
 
 ```
-       camera
-         \
-          \
-    [player] ---- X
-       |
-       Z (ground plane; Y is up)
+Player (CharacterBody3D)        ← script attached here
+├── MeshInstance3D              ← visual (give it a CapsuleMesh resource)
+└── CollisionShape3D            ← collider (give it a CapsuleShape3D resource)
 ```
-
-A minimal 3D movement sketch (input setup omitted):
 
 ```gdscript
 extends CharacterBody3D
@@ -142,15 +163,18 @@ extends CharacterBody3D
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
-        velocity.y -= 9.8 * delta
-    elif Input.is_action_just_pressed("jump"):
+        velocity += get_gravity() * delta      # gravity comes from project settings
+
+    if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = jump_velocity
 
-    var dir := Vector3.ZERO
-    dir.x = Input.get_axis("move_left", "move_right")
-    dir.z = Input.get_axis("move_up", "move_down")
+    var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
     velocity.x = dir.x * speed
-    velocity.z = dir.z * speed
-    move_and_slide()
+    velocity.z = dir.y * speed                 # "up" input gives -Z, away from the camera
+
+    move_and_slide()                           # uses velocity and handles collisions
 ```
 
+You'd instance this Player scene in a Level scene, next to a `StaticBody3D` floor, a `Camera3D` angled downward, and a `DirectionalLight3D`.
+
+Which direction do you want, 3D or faked-height 2D? Once you choose, we can build it step by step, including the camera setup and Input Map.
