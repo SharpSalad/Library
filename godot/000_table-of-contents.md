@@ -15,34 +15,33 @@
 
 - **[Foundations](010_foundations.md)**
   - [1. Reader Guide](010_foundations.md#1-reader-guide)
-  - [8. Primer](010_foundations.md#8-primer)
-  - [10. Project Structure](010_foundations.md#10-project-structure)
-  - [17. Tips](010_foundations.md#17-tips)
+  - [2. Primer](010_foundations.md#2-primer)
+  - [3. Project Structure](010_foundations.md#3-project-structure)
+  - [4. Tips](010_foundations.md#4-tips)
 
 - **[Scripting and Architecture](020_scripting-and-architecture.md)**
-  - [6. Coroutines and Tweening](020_scripting-and-architecture.md#6-coroutines-and-tweening)
-  - [7. Gameflow](020_scripting-and-architecture.md#7-gameflow)
-  - [12. Resources](020_scripting-and-architecture.md#12-resources)
-  - [14. Scripting Deep Dive](020_scripting-and-architecture.md#14-scripting-deep-dive)
-  - [15. State Machines](020_scripting-and-architecture.md#15-state-machines)
+  - [5. Coroutines and Tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening)
+  - [6. Gameflow](020_scripting-and-architecture.md#6-gameflow)
+  - [7. Resources](020_scripting-and-architecture.md#7-resources)
+  - [8. Scripting Deep Dive](020_scripting-and-architecture.md#8-scripting-deep-dive)
+  - [9. State Machines](020_scripting-and-architecture.md#9-state-machines)
 
 - **[Gameplay and AI](030_gameplay-and-ai.md)**
-  - [2. AI](030_gameplay-and-ai.md#2-ai)
-  - [5. Camera](030_gameplay-and-ai.md#5-camera)
-  - [11. Raycasting](030_gameplay-and-ai.md#11-raycasting)
+  - [10. AI](030_gameplay-and-ai.md#10-ai)
+  - [11. Camera](030_gameplay-and-ai.md#11-camera)
+  - [12. Raycasting](030_gameplay-and-ai.md#12-raycasting)
 
 - **[Animation](040_animation.md)**
-  - [3. Animation](040_animation.md#3-animation)
-  - [9. Procedural Animation](040_animation.md#9-procedural-animation)
+  - [13. Animation](040_animation.md#13-animation)
+  - [14. Procedural Animation](040_animation.md#14-procedural-animation)
 
 - **[Rendering and World](050_rendering-and-world.md)**
-  - [16. Terrain](050_rendering-and-world.md#16-terrain)
-  - [19. Visual Effects](050_rendering-and-world.md#19-visual-effects)
+  - [15. Terrain](050_rendering-and-world.md#15-terrain)
+  - [16. Visual Effects](050_rendering-and-world.md#16-visual-effects)
 
 - **[UI and Audio](060_ui-and-audio.md)**
-  - [4. Audio](060_ui-and-audio.md#4-audio)
-  - [18. UI](060_ui-and-audio.md#18-ui)
+  - [17. UI](060_ui-and-audio.md#17-ui)
+  - [18. Audio](060_ui-and-audio.md#18-audio)
 
 - **[Data and Delivery](070_data-and-delivery.md)**
-  - [13. Saving and Exporting](070_data-and-delivery.md#13-saving-and-exporting)
-
+  - [19. Saving and Exporting](070_data-and-delivery.md#19-saving-and-exporting)
