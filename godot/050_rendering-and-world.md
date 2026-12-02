@@ -1,17 +1,186 @@
-# Godot VFX (Visual Effects)
+# Rendering and World
 
-Companion to `godot-primer.md`. Covers particles, shaders, lights, post-processing and common effect recipes. Unreal equivalents: Niagara/Cascade, Materials, Post Process Volume. Shortcuts are macOS first, then Windows/Linux.
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-Last reviewed: 2026-12-01 (Godot 4.x; verify version-specific APIs against the docs)
+<a id="1-terrain"></a>
+## 1. Terrain
 
+Companion to [project structure](010_foundations.md#3-project-structure) and [raycasting](030_gameplay-and-ai.md#3-raycasting). Godot has **no built-in terrain sculpting/editor workflow** like Unreal's Landscape; it does provide terrain-related building blocks such as `HeightMapShape3D`. Choose an approach depending on your game. Shortcuts are macOS first, then Windows/Linux.
 
-**Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
+Last reviewed: 2026-12-01 (Terrain3D Asset Library listing checked; addon compatibility changes by release).
 
-Related notes: [coroutines and tweening](godot-coroutines-tweening.md), [camera effects](godot-camera.md), [audio](godot-audio.md), and [animation](godot-animation.md).
+Related notes: [project structure](010_foundations.md#3-project-structure), [raycasting](030_gameplay-and-ai.md#3-raycasting), and [AI/navigation](030_gameplay-and-ai.md#1-ai).
 
 ---
 
-## 1. The toolbox
+### 1.1. First question: what kind of terrain?
+
+| Your game | Best approach |
+|---|---|
+| Flat levels with props (tilted top-down, arena) | **Plain meshes + collision** (floor plane, modeled in Blender) |
+| Hills and valleys, hand-sculpted | **Heightmap terrain** (addon) |
+| Huge open world | **Heightmap terrain with LOD/streaming** (addon) |
+| Caves, digging, overhangs | **Voxel terrain** (addon) |
+| Randomly generated each run | **Procedural mesh from noise** (code) |
+| 2D | **TileMapLayer** |
+
+For a tilted top-down game with modest levels, the first option is usually the best: modeled level geometry in Blender, imported as `.glb`, with collision. It is simple, fast and looks exactly as authored.
+
+---
+
+### 1.2. Heightmap basics (how most terrain works)
+
+A **heightmap** is a grayscale image where each pixel's brightness is the ground height at that spot: black = low, white = high. The terrain mesh is a grid of vertices, each pushed up by the matching pixel.
+
+- **Pros:** compact, easy to sculpt and generate, easy collision (`HeightMapShape3D`).
+- **Cons:** one height per XY position, so **no caves or overhangs**.
+
+Godot ships `HeightMapShape3D` for collision from a height array, but nothing to sculpt or render it for you. That is where addons come in.
+
+---
+
+### 1.3. Addons worth knowing
+
+Verify current status and Godot version support in the **AssetLib** (top of the editor) or on GitHub before committing to one; addons move fast.
+
+- **[Terrain3D](https://godotengine.org/asset-library/asset/5572)** (C++ GDExtension): editable heightmap terrain with GPU-driven clipmap mesh, sculpting, texture painting, foliage instancing, and LOD. The Asset Library listing for v1.1.0 says it targets Godot 4.5–4.8+ on Windows, Linux, macOS, and mobile; verify the current release notes and platform caveats before choosing a build. It is designed for large terrain, but that does not make terrain unlimited: collision generation, visible/detail density, texture memory, foliage, and draw distance still cost CPU/GPU/memory. GDExtension binaries are version/platform-specific, and unsupported renderers/platforms may need special handling.
+- **Zylann's HTerrain** (GDScript/C++): older, widely used heightmap terrain with painting and detail layers.
+- **Zylann's Voxel Tools**: voxel terrain, caves, digging, Minecraft-like or smooth voxel surfaces. Heavier but the only real option for destructible 3D terrain.
+
+**Installing an addon:** put it in `res://addons/`, then **Project → Project Settings → Plugins** and tick Enable. Some (GDExtension) need a platform binary matching your OS: check macOS support (Apple Silicon vs Intel) in the release notes before relying on one.
+
+---
+
+### 1.4. Procedural terrain from noise
+
+`FastNoiseLite` is a built-in resource that generates smooth pseudo-random values; sampling it at (x, z) gives a height.
+
+```gdscript
+extends MeshInstance3D
+
+@export var size := 64
+@export var height_scale := 8.0
+@export var noise: FastNoiseLite
+
+func _ready() -> void:
+	if noise == null:
+		noise = FastNoiseLite.new()
+		noise.frequency = 0.02
+	mesh = _build_mesh()
+	_build_collision()
+
+func height_at(x: float, z: float) -> float:
+	return noise.get_noise_2d(x, z) * height_scale
+
+func _build_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in size:
+		for x in size:
+			var a := Vector3(x,     height_at(x, z),         z)
+			var b := Vector3(x + 1, height_at(x + 1, z),     z)
+			var c := Vector3(x,     height_at(x, z + 1),     z + 1)
+			var d := Vector3(x + 1, height_at(x + 1, z + 1), z + 1)
+			for v in [a, b, c, b, d, c]:
+				st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+func _build_collision() -> void:
+	create_trimesh_collision()   # builds a StaticBody3D with a concave shape
+```
+
+**What each piece does:**
+- `FastNoiseLite.get_noise_2d(x, z)` returns about -1 to 1; multiply for height.
+- `frequency` controls feature size (lower = broader hills). Layer octaves (`fractal_octaves`) for detail.
+- `SurfaceTool` builds a mesh vertex by vertex; `generate_normals()` computes lighting normals.
+- `create_trimesh_collision()` makes exact collision from the mesh. Fine for static terrain; for large grids prefer `HeightMapShape3D`.
+- The winding order (vertex order of each triangle) decides which side is visible. If the terrain looks invisible from above, reverse the order.
+
+This simple version has no chunking; for large worlds, split it into chunks and build them on a thread.
+
+---
+
+### 1.5. Modeled terrain from Blender
+
+1. Model or sculpt in Blender, export as `.glb` (Godot's preferred format).
+2. In Godot, double-click the `.glb` to open **Advanced Import Settings**.
+3. Tick **Generate -> Physics** (or add collision in the scene tree) to get collision shapes.
+4. For large static meshes use **Trimesh** (concave) collision. Never use a concave shape on a moving `RigidBody3D`; it is only for static geometry.
+
+Good for hand-crafted levels. You get full artistic control, caves and overhangs included.
+
+---
+
+### 1.6. Texturing terrain
+
+A single huge texture looks blurry up close. Terrain tools use **splat maps**: several tiling textures (grass, rock, sand) blended by a mask. Addons handle this. For DIY:
+
+- Write a **shader** that mixes textures by height or slope (`NORMAL.y` is near 1 on flat ground, lower on cliffs: rock on steep slopes, grass on flat).
+- **Triplanar mapping** (a checkbox on `StandardMaterial3D`: Albedo -> Triplanar) projects textures from three axes so cliffs don't stretch.
+
+---
+
+### 1.7. Foliage and scatter
+
+Thousands of individual grass or tree nodes kill performance. Use **`MultiMeshInstance3D`**: one mesh drawn many times with per-instance transforms in a single draw call. Addons like Terrain3D include instancers; for DIY, fill a `MultiMesh` with transforms placed by raycasting down onto the ground (see [raycasting](030_gameplay-and-ai.md#3-raycasting)).
+
+---
+
+### 1.8. Navigation on terrain
+
+AI (see [AI](030_gameplay-and-ai.md#1-ai)) needs a `NavigationRegion3D` with a navigation mesh baked from your terrain geometry. Bake after the terrain is final; for procedural terrain, bake at runtime with `NavigationServer3D` or the region's `bake_navigation_mesh()`.
+
+---
+
+### 1.9. Limits and performance trade-offs
+
+Terrain is not free just because the surface is represented by a heightmap. A heightmap stores only one elevation for each horizontal coordinate, so it cannot represent caves or overhangs. Voxel terrain can represent those shapes but has more complex generation, collision, and memory costs. A hand-authored mesh is predictable and efficient for a small fixed level, but less convenient to sculpt or stream.
+
+- **Chunking/LOD** reduce work for distant terrain, but add seams, transitions, and authoring complexity; measure on target hardware.
+- **Collision has a cost too.** Avoid generating collision for all distant terrain when a local/dynamic collision area is enough. Prefer heightmap collision for broad static heightfields; concave trimesh collision is suitable for static geometry, not moving rigid bodies.
+- **Foliage density, texture count/resolution, shadows, and visibility distance** trade visual richness for GPU and memory use. Instance foliage (e.g. `MultiMeshInstance3D`) rather than creating a node for each blade.
+- Prefer baked lighting and occlusion culling only where they fit the level and renderer; they are not universal fixes.
+
+Terrain3D's Asset Library listing documents clipmap rendering, up to 10 LOD levels, foliage instancing, and large variable-sized regions. Those are capabilities, not a guarantee of a particular frame rate; profile the actual project, target renderer, and device.
+
+---
+
+### 1.10. 2D terrain
+
+Use **`TileMapLayer`** with a `TileSet`: paint tiles in the editor. **Terrains** in the TileSet (autotiling) pick the correct edge and corner tiles automatically. Add physics layers to tiles for collision. For caves or destructible 2D, edit tiles at runtime with `set_cell()`.
+
+---
+
+### 1.11. Common mistakes
+
+1. **Expecting a built-in terrain tool.** There isn't one.
+2. **Choosing heightmaps for caves.** Heightmaps cannot do overhangs.
+3. **Concave collision on moving bodies.**
+4. **Texture stretching on slopes.** Use triplanar.
+5. **One node per blade of grass.** Use MultiMesh.
+6. **Addon binary missing for your OS or chip.** Check Apple Silicon support.
+7. **Building terrain on the main thread** for large sizes, causing freezes.
+8. **Skipping the navmesh bake.**
+
+---
+
+### 1.12. Recommendation for you
+
+For a tilted top-down game: start with modeled or simple mesh levels plus collision. Only reach for Terrain3D if you need sculpted open landscapes, and Voxel Tools only if you need digging.
+
+---
+
+<a id="2-visual-effects"></a>
+## 2. Visual Effects
+
+Companion to the primer section. Covers particles, shaders, lights, post-processing and common effect recipes. Unreal equivalents: Niagara/Cascade, Materials, Post Process Volume. Shortcuts are macOS first, then Windows/Linux.
+
+Related notes: [coroutines and tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening), [camera effects](030_gameplay-and-ai.md#2-camera), [audio](060_ui-and-audio.md#2-audio), and [animation](040_animation.md#1-animation).
+
+---
+
+### 2.1. The toolbox
 
 | Tool | Good for |
 |---|---|
@@ -24,13 +193,13 @@ Related notes: [coroutines and tweening](godot-coroutines-tweening.md), [camera 
 
 ---
 
-## 2. Particles
+### 2.2. Particles
 
-### GPU vs CPU
+#### GPU vs CPU
 - **`GPUParticles3D/2D`:** simulated on the graphics card. Thousands of particles cheaply, the default choice.
 - **`CPUParticles3D/2D`:** simulated on the processor. Fewer features but works on weak hardware and some web targets. You can convert between them: select the node, then the **Particles** menu in the toolbar -> **Convert to CPUParticles**.
 
-### Setting up GPU particles
+#### Setting up GPU particles
 1. Add a `GPUParticles3D`.
 2. In the Inspector, **Process Material -> New ParticleProcessMaterial**. This controls motion.
 3. **Draw Pass 1 -> New QuadMesh** (a flat square for each particle) and give it a material with a texture, typically with **Billboard** mode on so it faces the camera, and a transparent blend mode (additive for fire/glow).
@@ -56,7 +225,7 @@ Node properties:
 - **Local Coords:** off (default) = particles stay in the world when the emitter moves (trail); on = they move with the emitter.
 - **Emitting:** toggle in code to start/stop; for one-shots set `emitting = true` to replay (use `restart()` to force).
 
-### One-shot burst scene pattern
+#### One-shot burst scene pattern
 Make a scene `hit_effect.tscn` with a one-shot particle node, then:
 ```gdscript
 func spawn_effect(scene: PackedScene, pos: Vector3) -> void:
@@ -68,21 +237,21 @@ func spawn_effect(scene: PackedScene, pos: Vector3) -> void:
 ```
 For a one-shot `GPUParticles3D`, `finished` is emitted after all active particles finish, so it is the reliable cleanup point rather than a guessed timer. Confirm signal availability in the class reference for the exact Godot version you target.
 
-### Testing
+#### Testing
 Select the node and use the **Particles** toolbar at the top of the viewport to restart the preview. Watching it loop in the editor is the fastest way to tune.
 
-### Sub-emitters and trails
+#### Sub-emitters and trails
 Particles can spawn other particles (sub-emitters) and leave ribbon **trails** (enable Trail in the node, use a mesh designed for it). Useful for fireworks and magic.
 
 ---
 
-## 3. Shaders
+### 2.3. Shaders
 
 A **shader** is a small program run on the GPU for every vertex or pixel. Godot's shading language resembles GLSL.
 
 Create: select a mesh/sprite -> Material -> New **ShaderMaterial** -> Shader -> New Shader (choose type: Spatial for 3D, CanvasItem for 2D, Particles, Sky, Fog).
 
-A tiny CanvasItem example: flash white on hit. For tween sequencing and parameter animation, see the [canonical tweening note](godot-coroutines-tweening.md).
+A tiny CanvasItem example: flash white on hit. For tween sequencing and parameter animation, see the [canonical tweening note](020_scripting-and-architecture.md#1-coroutines-and-tweening).
 ```glsl
 shader_type canvas_item;
 
@@ -107,7 +276,7 @@ t.tween_method(func(v): mat.set_shader_parameter("flash", v), 1.0, 0.0, 0.15)
 
 **Visual Shader** (graph editor) builds shaders with nodes, like Unreal's material editor. Good for learning; text shaders are more compact once you are comfortable.
 
-### Dissolve shader (3D)
+#### Dissolve shader (3D)
 A dissolve samples a grayscale noise texture and discards fragments below a moving threshold. The narrow band above the threshold is tinted as a bright rim, making the cut edge readable. Assign a tiling `NoiseTexture2D` to `noise_texture`; adjust `dissolve_amount` from 0 (whole mesh) toward 1 (gone). This is an opaque cutout effect; use a separate transparent material if the effect needs soft translucent pixels.
 ```glsl
 shader_type spatial;
@@ -129,7 +298,7 @@ void fragment() {
 ```
 Animate `dissolve_amount` from 0 to 1 with a shader-parameter tween. Noise values below the threshold disappear; values within `edge_width` create the glowing band. The material’s base color and the rim color are intentionally separate.
 
-### 2D texture outline shader
+#### 2D texture outline shader
 This `CanvasItem` example draws an outline around the opaque pixels of a sprite. It samples four neighboring texels; increasing `outline_width` makes the outline thicker, while many samples increase GPU work. Set the shader material’s `outline_color` in the Inspector or from code.
 ```glsl
 shader_type canvas_item;
@@ -158,7 +327,7 @@ The outline appears only on transparent pixels next to a visible texel, so the s
 
 ---
 
-## 4. Environment and post-processing
+### 2.4. Environment and post-processing
 
 Add a `WorldEnvironment` node with an **Environment** resource (or use the one on your Camera). Common toggles:
 
@@ -169,7 +338,7 @@ Add a `WorldEnvironment` node with an **Environment** resource (or use the one o
 - **SSAO, SSIL, SSR:** ambient occlusion, indirect light, reflections (Forward+ only, costly).
 - **Depth of Field and Motion Blur:** on the `CameraAttributes` resource.
 
-### Renderer matters
+#### Renderer matters
 Project Settings -> Rendering -> Renderer:
 - **Forward+:** most features, desktop-oriented (Mac and PC).
 - **Mobile:** fewer features, better on mobile.
@@ -177,12 +346,12 @@ Project Settings -> Rendering -> Renderer:
 
 Many effects (volumetric fog, SSR, SDFGI) only exist in Forward+. If an effect from a tutorial doesn't appear, check your renderer. On a Mac, Forward+ runs through Metal on recent Godot versions; confirm in your version's notes.
 
-### Full-screen post effects
+#### Full-screen post effects
 A `ColorRect` covering the screen on a `CanvasLayer` with a shader that reads `hint_screen_texture` gives custom effects (vignette, chromatic aberration, CRT, damage flash). In 3D a large `MeshInstance3D` quad (or a Compositor effect in recent versions) can do the same.
 
 ---
 
-## 5. Lighting for effects
+### 2.5. Lighting for effects
 
 - **`OmniLight3D` / `SpotLight3D`:** add a light to fire or explosions and animate its energy with a tween for a flicker.
 - **Emissive materials** (Emission enabled) glow and, with Glow on, bloom.
@@ -190,9 +359,9 @@ A `ColorRect` covering the screen on a `CanvasLayer` with a shader that reads `h
 
 ---
 
-## 6. Screen shake and hit stop (game feel)
+### 2.6. Screen shake and hit stop (game feel)
 
-**Screen shake:** add a random offset to a camera (or its pivot) that decays over time; see [camera effects](godot-camera.md).
+**Screen shake:** add a random offset to a camera (or its pivot) that decays over time; see [camera effects](030_gameplay-and-ai.md#2-camera).
 
 **Hit stop (freeze frame):** briefly slow the game on a strong hit.
 ```gdscript
@@ -205,14 +374,14 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-## 7. Decals and trails
+### 2.7. Decals and trails
 
 - **`Decal` node (3D):** projects a texture onto surfaces within its box: bullet holes, scorch marks, blood. Set albedo/normal/emission textures and a lifetime.
 - **`Line2D` / `MeshInstance3D` ribbons:** weapon trails and motion streaks: keep a list of recent positions and update points each frame.
 
 ---
 
-## 8. Recipes
+### 2.8. Recipes
 
 **Hit spark:** one-shot particles, additive blend, short lifetime (0.2 s), high initial velocity, damping, scale curve shrinking to 0, bright-to-transparent color ramp.
 
@@ -228,7 +397,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-## 9. Performance
+### 2.9. Performance
 
 - Particle **overdraw** (many large transparent quads stacked) is the usual cost; keep particles small and count modest.
 - Reuse effects: pool instead of instantiating constantly in tight loops.
@@ -238,7 +407,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-## 10. Common mistakes
+### 2.10. Common mistakes
 
 1. **Particles invisible:** no Draw Pass mesh or material, or the visibility AABB is wrong.
 2. **Nothing glows:** Glow is off, or the material is not emissive, or the renderer is Compatibility.
@@ -251,7 +420,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-## 11. Suggested learning path
+### 2.11. Suggested learning path
 
 1. A one-shot hit spark with GPU particles.
 2. The white flash shader and a tween.
@@ -259,3 +428,5 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 4. Fire with a flickering light.
 5. A dissolve shader.
 6. A full-screen vignette or damage effect.
+
+---
