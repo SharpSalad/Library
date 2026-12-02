@@ -664,7 +664,7 @@ res://
 
 ### Performance reminders
 
-- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See [node-reference guide](020_scripting-and-architecture.md#84-finding-and-referencing-nodes-safely).
+- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See the [node-reference guide](020_scripting-and-architecture.md#84-finding-and-referencing-nodes-safely).
 - Turn off processing on nodes that do not need it: `set_process(false)` stops per-frame `_process` callbacks.
 - Use **`MultiMeshInstance3D`** (or `MultiMeshInstance2D` in 2D) for thousands of identical objects, such as grass or repeated effects.
 - Reuse (pool) frequently spawned objects instead of instancing and freeing every time.
@@ -693,3 +693,4 @@ res://
 - **Start with the smallest working version**, then add one feature at a time. Get the character moving and jumping before building the world around it.
 
 ---
+
