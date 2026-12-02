@@ -1,9 +1,376 @@
 # Scripting and Architecture
 
-**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Resources and Links](025_resources-links.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="1-coroutines-and-tweening"></a>
-## 1. Coroutines and Tweening
+## 1. GDScript Fundamentals
+
+### Related notes
+
+- [Godot primer](010_foundations.md#2-primer) — the node/scene model and essential GDScript overview.
+- [Godot tips](010_foundations.md#4-tips) — editor workflow and practical reminders.
+- [State machines](#6-architecture-patterns-and-state-machines) — organizing behavior into explicit states.
+
+Companion to [Godot Primer](010_foundations.md#2-primer) (subsection 2.4). Assumes Godot 4.x. Each concept is briefly explained when introduced.
+
+### 1.1. GDScript fundamentals
+
+#### Variables, constants, and types
+
+```gdscript
+var health: Variant = 100   # dynamic type: can hold values of different types later
+var speed: float = 6.0      # static type: assignments must be compatible with float
+var jump := 5.0             # ":=" infers the type from the value (float here), then locks it
+const MAX_HEALTH = 100      # constant: cannot change, evaluated at load time
+```
+
+**Why type things?** Types give the editor better autocomplete and let the parser catch many incompatible assignments before you run the game. Typed code can also be faster in some cases, but do not assume a measurable speedup without profiling.
+
+Common built-in types: `int`, `float`, `bool`, `String`, `Vector2`, `Vector3` (a group of 2 or 3 floats, used for positions, directions, velocities), `Array`, `Dictionary`, `Color`, `NodePath`, and `Variant` (a value that can hold different types).
+
+#### Typed collections
+
+```gdscript
+var enemies: Array[Enemy] = []                 # array that only accepts Enemy
+var scores: Dictionary = {"alice": 10}         # key -> value lookup
+```
+
+An `Array` is an ordered list; a `Dictionary` is a lookup table. Typed arrays give you autocomplete on elements.
+
+#### Control flow
+
+```gdscript
+if health <= 0:
+    die()
+elif health < 20:
+    show_warning()
+
+for i in 5:                 # 0,1,2,3,4
+    print(i)
+for enemy in enemies:       # iterate a collection
+    enemy.alert()
+while cooldown > 0.0:
+    cooldown -= 0.1
+
+match state:                # like switch, but with pattern matching; no fall-through
+    "idle": play_idle()
+    "run": play_run()
+    _: pass                 # "_" is the default case
+```
+
+Indentation (tabs by default) defines blocks, as in Python.
+
+#### Functions
+
+```gdscript
+func take_damage(amount: int, source: Node = null) -> void:
+    health -= amount
+    # `source` may be null when damage has no specific origin.
+```
+
+`-> void` means "returns nothing". `source: Node = null` is a parameter with a default value, so callers may omit it.
+
+#### Enums
+
+```gdscript
+enum State { IDLE, RUN, JUMP }
+var state: State = State.IDLE
+```
+
+An enum gives readable names to integer values, which is safer than raw strings or numbers for state tracking.
+
+#### Inner classes and `class_name`
+
+```gdscript
+class_name Player           # registers this script as a global type named Player
+extends CharacterBody3D
+```
+
+With `class_name`, other scripts can write `var p: Player`, and the type appears in the editor's "Create Node" dialog. Without it, you would have to `preload` the script file to reference it.
+
+### 1.2. Annotations (the `@` keywords)
+
+Annotations are instructions to the engine/editor attached to the line below them.
+
+- `@export`: shows the variable in the Inspector so you can tune it without editing code. It also saves the value in the scene file.
+- `@export_range(0, 100, 1)`: same, but with a slider and limits.
+- `@export_enum("Easy", "Normal", "Hard")`: dropdown.
+- `@export_group("Movement")`: groups the following exports under a collapsible heading.
+- `@export var stats: ItemStats`: exports a custom Resource slot (drag a `.tres` into it).
+- `@onready`: delays initialization until just before `_ready()`, once children exist.
+- `@tool`: makes the script run **inside the editor**, not only in-game (useful for custom gizmos and editor tools; be careful, bugs can affect the editor itself).
+
+```gdscript
+@export_group("Movement")
+@export_range(1.0, 20.0, 0.5) var speed := 6.0
+@export var jump_velocity := 5.0
+```
+
+### 1.3. Style conventions (official style guide)
+
+- Files and variables/functions: `snake_case` (`player_controller.gd`, `take_damage`)
+- Classes and nodes: `PascalCase` (`class_name PlayerController`)
+- Constants and enum values: `CONSTANT_CASE`
+- Private-by-convention members start with `_` (`_velocity_cache`); GDScript has no true private.
+- Order inside a script: `class_name`, `extends`, docstring, signals, enums, constants, `@export` vars, regular vars, `@onready` vars, built-in callbacks, public methods, private methods.
+
+## 2. Variable Types Reference
+
+A **type** tells Godot what kind of value a variable can hold. Types help the editor offer useful suggestions and catch mistakes. Use the narrow, specific type that describes the value; this makes scripts easier to read.
+
+### 2.1. True/false and numbers: `bool`, `int`, and `float`
+
+- **`bool`** means a true-or-false answer. Use it for switches such as whether a door is open.
+- **`int`** means a whole number with no decimal part. Use it for counts, scores, and array indexes.
+- **`float`** means a number that can have a decimal part. Use it for speed, time, and positions that need fractions.
+
+```gdscript
+var door_open: bool = false
+var lives: int = 3
+var move_speed: float = 180.0
+```
+
+### 2.2. Text and paths: `String`, `StringName`, and `NodePath`
+
+- **`String`** is ordinary text that can be edited or combined. Use it for dialogue, filenames, and text shown to a player.
+- **`StringName`** is an efficient, interned name (Godot stores one shared copy of each name). Use it for identifiers repeated often, such as animation or input-action names; use `String` when you need normal text operations.
+- **`NodePath`** is a value describing where a node is in a scene tree. It is a path, not the node itself. Use it when a node reference must be saved or exported as a path.
+
+```gdscript
+var caption: String = "Press start"
+var action: StringName = &"jump"
+@export var target_path: NodePath
+```
+
+The `&"..."` syntax makes a `StringName` literal.
+
+### 2.3. Vectors: `Vector2`, `Vector2i`, `Vector3`, `Vector3i`, `Vector4`, `Vector4i`
+
+A **vector** is a small group of coordinates stored together. `Vector2` has x/y decimal coordinates; `Vector3` has x/y/z; `Vector4` has x/y/z/w. The `i` variants (`Vector2i`, `Vector3i`, `Vector4i`) store whole-number coordinates instead. Use `Vector2` for 2D positions/directions, `Vector3` for 3D positions/directions, and integer variants for grid cells or pixel coordinates. Use `Vector4` when a four-component value is specifically needed.
+
+```gdscript
+var screen_point: Vector2 = Vector2(320.0, 180.0)
+var cell: Vector2i = Vector2i(4, 7)
+var world_point: Vector3 = Vector3(0.0, 1.5, -3.0)
+var voxel: Vector3i = Vector3i(2, 0, 5)
+var four_values: Vector4 = Vector4(1, 0, 0, 1)
+var four_cells: Vector4i = Vector4i(1, 2, 3, 4)
+```
+
+### 2.4. Rectangles: `Rect2` and `Rect2i`
+
+A **rectangle** stores a position and a size. `Rect2` uses decimal coordinates; `Rect2i` uses whole-number coordinates. Use these to describe 2D bounds, such as a UI area or a block of pixels.
+
+```gdscript
+var panel_area: Rect2 = Rect2(Vector2(10, 20), Vector2(300, 120))
+var pixel_area: Rect2i = Rect2i(Vector2i(0, 0), Vector2i(64, 32))
+```
+
+### 2.5. 2D/3D transforms, `Basis`, and `Quaternion`
+
+A **transform** combines an object's position, rotation, and scale (size multiplier) into one value. `Transform2D` is for 2D; `Transform3D` is for 3D. Use them when moving or converting between coordinate spaces as one operation.
+
+A **basis** (`Basis`) is the 3D rotation/scale part of a transform, represented by three axes. A **quaternion** (`Quaternion`) is another 3D rotation representation that interpolates smoothly without the axis-lock problem called gimbal lock. Use the ordinary `rotation`/`Transform3D` APIs for most work; use quaternions when smoothly blending 3D rotations.
+
+```gdscript
+var local_to_world_2d: Transform2D = Transform2D.IDENTITY
+var local_to_world_3d: Transform3D = Transform3D.IDENTITY
+var orientation: Basis = Basis.IDENTITY
+var turn: Quaternion = Quaternion(Vector3.UP, PI / 2.0)
+```
+
+### 2.6. 3D bounds and geometry: `AABB`, `Plane`, and `Projection`
+
+- **`AABB`** means axis-aligned bounding box: a 3D box whose sides line up with the coordinate axes. Use it for rough 3D bounds and intersection checks.
+- **`Plane`** describes a flat infinite surface using a normal (perpendicular direction) and a distance. Use it for geometric tests and clipping calculations.
+- **`Projection`** represents a 3D-to-2D camera projection matrix. A **matrix** is a grid of numbers used for coordinate transformations. Use `Projection` for low-level camera or rendering math; most gameplay code does not need to construct one directly.
+
+```gdscript
+var bounds: AABB = AABB(Vector3.ZERO, Vector3.ONE)
+var floor_plane: Plane = Plane(Vector3.UP, 0.0)
+var camera_projection: Projection = Projection.IDENTITY
+```
+
+### 2.7. Colors and resource handles: `Color` and `RID`
+
+- **`Color`** stores red, green, blue, and alpha (opacity) values. Use it for drawing, light/material colors, and transparency.
+- **`RID`** is a low-level resource identifier, a handle the engine uses to refer to rendering or physics resources. It is not the resource's contents. Most scripts should keep a node or `Resource` reference instead; use an `RID` only when an advanced server-level API requires it.
+
+```gdscript
+var highlight: Color = Color(1.0, 0.8, 0.2, 1.0)
+var low_level_handle: RID = RID()
+```
+
+### 2.8. Objects and common object types
+
+An **object** is a live instance with properties and methods. `Object` is the broad base type. `Node` is an object that can join a scene tree; `Resource` is reusable data that can be saved and shared; `RefCounted` is a reference-counted object that is freed when no references remain. `Node` derives directly from `Object` and is managed as part of the scene tree; `Resource` derives from `RefCounted` and is freed when no references remain. Prefer a specific type such as `Node3D`, `Texture2D`, or your own resource class when possible.
+
+```gdscript
+@export var target: Node3D
+@export var item_data: Resource
+var temporary_data: RefCounted
+```
+
+Use a `Node` for behavior and tree membership, a `Resource` for reusable data, and a plain `RefCounted` object for helper data that is not a scene node.
+
+### 2.9. Functions and events: `Callable` and `Signal`
+
+A **callable** (`Callable`) is a reference to a function that can be called later. A **signal** (`Signal`) is a named event to which other code can subscribe. Use callables for callbacks and signals to announce events without hard-wiring which object handles them.
+
+```gdscript
+func show_message() -> void:
+    print("Ready")
+
+var later: Callable = show_message
+signal completed
+```
+
+`signal completed` declares a signal on the script; Godot provides the corresponding `Signal` value for connecting or awaiting it.
+
+### 2.10. Collections: `Array`, typed arrays, packed arrays, and `Dictionary`
+
+A **collection** holds multiple values. `Array` is an ordered, growable list; a typed array restricts its elements to one type, for example `Array[int]`. **Packed arrays** (`PackedInt32Array`, `PackedFloat32Array`, `PackedStringArray`, and related types) are compact arrays for supported built-in value types and are useful for larger data sets or APIs that require them. `Dictionary` stores key/value pairs, useful when looking up a value by a name or other key. Prefer a typed array when all list entries should have the same type.
+
+```gdscript
+var mixed: Array = ["key", 12]
+var scores: Array[int] = [10, 20, 30]
+var positions: PackedVector2Array = [Vector2.ZERO, Vector2.RIGHT]
+var settings: Dictionary = {"music": true, "volume": 0.8}
+```
+
+### 2.11. `Variant`, enums, and constants
+
+A **`Variant`** is Godot's general-purpose value container; it can hold values of many different types. Use it when values genuinely have varying types, such as untyped data loaded from a file. Prefer a specific type for ordinary variables so mistakes are easier to catch.
+
+An **enum** (enumeration) gives readable names to a fixed set of choices. A **constant** is a value that does not change while the script runs. Use enums for modes and constants for fixed settings.
+
+```gdscript
+enum DoorState { CLOSED, OPEN }
+const MAX_LIVES: int = 5
+var loaded_value: Variant = 42
+```
+
+### 2.12. Type inference (`:=`) and static typing
+
+**Static typing** means writing a type next to a variable or function value so Godot can check it. With `var speed: float = 5.0`, `: float` is an explicit type. **Type inference** means Godot works out the type from the starting value; `:=` asks it to infer and keep that type. Use either a clear annotation or `:=` when the initial value makes the intended type obvious. A plain `=` without an annotation does not always give a variable a fixed type.
+
+```gdscript
+var health: int = 100       # explicit type
+var speed := 5.0            # inferred as float
+func add_score(points: int) -> int:
+    return points + 1
+```
+
+### 2.13. Checking and converting types: `is` and `as`
+
+`is` asks whether a value is an instance of a type; it is a **type check**, not a conversion. `as` attempts a **cast** (treating an object as a more specific object type); if the object is not that type, the result is `null`. Check first or test the cast result before using it. Use these when working with a general `Node`/`Object` reference that may point to different kinds of objects.
+
+```gdscript
+if candidate is Sprite2D:
+    var sprite := candidate as Sprite2D
+    sprite.visible = true
+```
+
+## 3. Nodes, Scene Tree, Callbacks, and Signals
+
+### 3.1. The full callback set
+
+Beyond the ones in the primer:
+
+- **`_init()`:** runs when the object is *constructed*, before it is in the tree. Children and the scene tree are not available. Use `_ready()` for almost everything.
+- **`_enter_tree()` / `_exit_tree()`:** fire when the node joins or leaves the tree. `_enter_tree` runs parent-first (opposite of `_ready`), `_exit_tree` is where you clean up connections to things outside your scene.
+- **`_ready()`:** called after this node and its children enter the tree. By default it runs only once for that node; removing and re-adding it does not run `_ready()` again unless you call `request_ready()` first.
+- **`_process(delta)` vs `_physics_process(delta)`:** see primer. Rule of thumb: movement and collision in physics, camera smoothing/animation/UI in process.
+- **`_input(event)` / `_unhandled_input(event)` / `_unhandled_key_input(event)`:** input flows through these in order; the first to mark the event handled stops it.
+- **`_notification(what)`:** low-level hook for engine events (e.g. `NOTIFICATION_WM_CLOSE_REQUEST`, `NOTIFICATION_PAUSED`).
+
+Callbacks can be turned on/off: `set_process(false)` stops `_process` for that node, which is a cheap optimization for idle nodes.
+
+### 3.2. Finding and referencing nodes safely
+
+```gdscript
+$Mesh                          # relative path shortcut
+$"Path/With Spaces/Node"       # quote if the name has spaces/special chars
+%Player                        # Unique Name: right-click a node > "Access as Unique Name"
+get_node("../Sibling")         # ".." = parent
+get_parent()
+get_tree().get_first_node_in_group("player")
+```
+
+**Why `%UniqueName` matters:** `$A/B/C` breaks the moment you reorganize the tree. A unique name is found anywhere inside the same scene regardless of position, so it survives refactoring.
+
+**Exported node references** are the most robust option:
+
+```gdscript
+@export var target: Node3D     # assign by dragging in the Inspector
+```
+
+This makes the dependency explicit and visible instead of hidden in a string path.
+
+### 3.3. Signals in depth
+
+A signal is a named event a node can emit. Listeners subscribe by connecting a function (a **callable**) to it.
+
+```gdscript
+signal health_changed(new_value: int, max_value: int)   # signals can carry arguments
+
+func take_damage(n: int) -> void:
+    health -= n
+    health_changed.emit(health, MAX_HEALTH)
+```
+
+Connecting in code:
+
+```gdscript
+player.health_changed.connect(_on_health_changed)
+player.health_changed.connect(_on_health_changed, CONNECT_ONE_SHOT)  # auto-disconnect after first call
+player.health_changed.disconnect(_on_health_changed)
+
+func _on_health_changed(new_value: int, max_value: int) -> void:
+    bar.value = float(new_value) / max_value
+```
+
+Connecting in the editor: select the node, open the **Node dock > Signals** tab, double-click a signal. This writes the connection into the `.tscn`. Prefer this for static connections between nodes in the same scene; prefer code for dynamically spawned nodes.
+
+**Lambdas** (anonymous inline functions) work as listeners:
+
+```gdscript
+button.pressed.connect(func(): print("clicked"))
+```
+
+**Naming convention:** handlers are `_on_<NodeName>_<signal_name>` (e.g. `_on_timer_timeout`).
+
+**Awaiting signals:** `await` pauses the function until a signal fires, without blocking the game:
+
+```gdscript
+func flash() -> void:
+    modulate = Color.RED
+    await get_tree().create_timer(0.1).timeout   # wait 0.1 s
+    modulate = Color.WHITE
+
+await animation_player.animation_finished
+```
+
+This is Godot's equivalent of Unreal's Delay node or latent actions, and it replaces most hand-written timers.
+
+**Common pitfall:** connecting the same function twice raises an error; check `is_connected()` or connect once in `_ready()`.
+
+### 3.4. Instancing scenes from code
+
+```gdscript
+const BULLET := preload("res://bullet/bullet.tscn")   # loaded at script-compile time
+
+func shoot() -> void:
+    var b := BULLET.instantiate()      # create a copy of the scene's node tree
+    b.global_position = $Muzzle.global_position
+    get_tree().current_scene.add_child(b)   # it is NOT alive until added to the tree
+```
+
+- **`preload(path)`:** loads at compile time; path must be a constant string. Fast, best for known assets.
+- **`load(path)`:** loads at runtime; path can be a variable. Use for dynamic choices.
+- **`instantiate()`:** makes a new live copy (like Unreal's SpawnActor).
+- **`queue_free()`:** removes a node safely at the end of the current frame. Never call `free()` on a node in the tree unless you know why: other code may still be touching it this frame.
+- **`global_position` vs `position`:** `position` is relative to the parent, `global_position` is in world space. Mixing them up is a very common bug when spawning things.
+
 
 Companion to the primer section and the scripting deep dive section. This covers how to do things *over time*: waiting, sequencing, and animating values. If you come from Unreal this is the equivalent of the **Delay** node, **Timelines** and **Lerp/Curve** workflows. Shortcuts are macOS first, then Windows/Linux.
 
@@ -11,7 +378,9 @@ Related notes: [authored animation timelines](040_animation.md#1-animation), [VF
 
 ---
 
-### 1.1. The problem
+## 4. Coroutines and Tweening
+
+### 4.1. The problem
 
 Game code runs once per frame. Anything that should take time ("flash red for 0.2 s, then fade out") has to be spread across frames. There are four main tools in Godot:
 
@@ -24,7 +393,7 @@ Game code runs once per frame. Anything that should take time ("flash red for 0.
 
 ---
 
-### 1.2. Coroutines with `await`
+### 4.2. Coroutines with `await`
 
 A **coroutine** is a function that can pause in the middle and resume later, without freezing the game. In GDScript, any function containing `await` becomes one.
 
@@ -87,7 +456,7 @@ This surprises people: **forgetting `await` on the call means the caller runs on
 
 ---
 
-### 1.3. The Timer node
+### 4.3. The Timer node
 
 A `Timer` is a node that counts down and emits `timeout`.
 
@@ -109,7 +478,7 @@ Use a Timer rather than `await create_timer` when you need to **inspect or cance
 
 ---
 
-### 1.4. Tweens: animating values in code
+### 4.4. Tweens: animating values in code
 
 A **Tween** interpolates a property from its current value to a target over time. It is code-driven, needs no editor setup, and is ideal for UI motion, pickups, hit reactions and polish.
 
@@ -189,7 +558,7 @@ By default tweens pause with the tree. `tween.set_pause_mode(Tween.TWEEN_PAUSE_P
 
 ---
 
-### 1.5. The Unreal Timeline equivalent
+### 4.5. The Unreal Timeline equivalent
 
 An Unreal **Timeline** is a node with curves that plays over a duration and outputs values you wire to things. Godot has no single identical node; you pick by how much authoring you need.
 
@@ -224,7 +593,7 @@ It is the closest to Unreal's Timeline: open the Animation panel at the bottom, 
 
 ---
 
-### 1.6. Choosing between them
+### 4.6. Choosing between them
 
 - **"Do X after N seconds"** -> `await get_tree().create_timer(n).timeout`
 - **Cooldown / repeating tick** -> `Timer` node
@@ -246,7 +615,7 @@ func open_chest() -> void:
 
 ---
 
-### 1.7. Frame-rate independent smoothing
+### 4.7. Frame-rate independent smoothing
 
 A common mistake is `position = position.lerp(target, 0.1)` every frame. It runs faster on a 144 Hz screen than a 60 Hz one. Use:
 
@@ -258,7 +627,7 @@ func _process(delta: float) -> void:
 
 ---
 
-### 1.8. Common mistakes
+### 4.8. Common mistakes
 
 1. **Forgetting `await`** when calling a coroutine whose result you need.
 2. **Two tweens on the same property** fighting. Kill the old one first.
@@ -273,22 +642,35 @@ func _process(delta: float) -> void:
 
 ---
 
-<a id="2-gameflow"></a>
-## 2. Gameflow
+## 5. Math and Curves
 
-Companion to [project structure](010_foundations.md#3-project-structure), the source of truth for the project folder layout, and [state machines](#5-state-machines). Assumes Godot 4.x.
+### 5.1. Math you will use constantly
+
+- **`delta`:** seconds since last frame. Multiply any per-second quantity by it (`position.x += speed * delta`) so behavior doesn't depend on framerate.
+- **`lerp(a, b, t)`:** linear interpolation, blends from a to b by t (0..1). `lerp(current, target, 5.0 * delta)` is a quick smoothing idiom.
+- **`move_toward(from, to, step)`:** moves a value toward a target by at most `step`; ideal for acceleration/friction.
+- **`clamp(x, min, max)`:** limits a value to a range.
+- **`Vector3.normalized()`:** same direction, length 1. Needed so diagonal movement isn't faster.
+- **`direction_to()`, `distance_to()`:** between two vectors/positions.
+- **`look_at(target)`:** rotates a node to face a point.
+- **Basis / Transform3D:** a node's `transform` holds its position + rotation + scale. `transform.basis.z` is the node's local Z axis in world space (remember forward is -Z).
+
+
+Companion to [project structure](010_foundations.md#3-project-structure), the source of truth for the project folder layout, and [state machines](#6-architecture-patterns-and-state-machines). Assumes Godot 4.x.
 
 Last reviewed: 2026-12-01.
 
 Related notes: [UI and pausing](060_ui-and-audio.md#1-ui), [saving](070_data-and-delivery.md#1-saving-and-exporting), [AI](030_gameplay-and-ai.md#1-ai), and [project structure](010_foundations.md#3-project-structure).
 
-### 2.1. The problem Godot leaves to you
+## 6. Gameflow
+
+### 6.1. The problem Godot leaves to you
 
 Unreal gives you a ready-made framework: GameMode, GameState, PlayerController, Pawn, PlayerState, HUD, GameInstance. Godot gives you **none of that**. There is only the SceneTree and nodes. This is freeing, but a new project with no structure turns into spaghetti: the player reaches into the HUD, the HUD reaches into the level, everything reaches into everything.
 
 **Gameflow** is the question "how does the game move between states and who owns what?": boot, main menu, loading, playing, paused, game over, next level. This file proposes a small, sturdy framework you can copy, with Unreal equivalents so you can map your existing mental model.
 
-### 2.2. Unreal to Godot mapping
+### 6.2. Unreal to Godot mapping
 
 | Unreal | Godot equivalent |
 |---|---|
@@ -306,7 +688,7 @@ Unreal gives you a ready-made framework: GameMode, GameState, PlayerController, 
 
 You do not need all of these. Add a piece only when a real problem asks for it.
 
-### 2.3. Scenes and the lifecycle of a run
+### 6.3. Scenes and the lifecycle of a run
 
 The typical flow of a small game:
 
@@ -336,7 +718,7 @@ Autoloads (Project Settings → Globals):
 
 Keep this list short. Four is plenty for most games.
 
-### 2.4. The Game autoload: a top-level state machine
+### 6.4. The Game autoload: a top-level state machine
 
 The game itself has states, and it is the same pattern as the state machines section, one level up.
 
@@ -361,7 +743,7 @@ func change_state(new_state: State) -> void:
 
 Other nodes react to `state_changed`. The HUD shows the pause menu when the state becomes `PAUSED`; the audio manager swaps music. Nobody needs a reference to anybody else. Setting `get_tree().paused` in one place avoids the classic bug of the game being paused with no way to unpause (see Pausing in the UI section).
 
-### 2.5. Loading and switching levels
+### 6.5. Loading and switching levels
 
 ```gdscript
 # In Main (main.gd)
@@ -408,7 +790,7 @@ func _process(_delta: float) -> void:
 
 `progress[0]` is a 0 to 1 value for a loading bar. You only need this for big levels; skip it in early development.
 
-### 2.6. The level as GameMode
+### 6.6. The level as GameMode
 
 Each level has a root script that defines *this level's rules*: spawn the player, start waves, detect victory. That replaces Unreal's GameMode.
 
@@ -443,7 +825,7 @@ func _on_player_died() -> void:
 
 This is also the benefit of the **macOS Cmd+R / Windows/Linux F6** run-current-scene workflow: because the level spawns its own player, you can press run on any level and it works in isolation, with no menu needed.
 
-### 2.7. Communication rules (so it does not become spaghetti)
+### 6.7. Communication rules (so it does not become spaghetti)
 
 1. **Call down:** a parent calls functions on its children.
 2. **Signal up:** a child announces events; it never references its parent.
@@ -471,7 +853,7 @@ Events.enemy_killed.connect(_on_enemy_killed)
 
 **Trade-off:** an event bus decouples nodes, but if overused it hides who depends on what. Prefer a direct signal when two nodes are in the same scene; use the bus across scene boundaries.
 
-### 2.8. Player: input and character separation
+### 6.8. Player: input and character separation
 
 For a single-player game, keep input handling inside the Player scene. If you later want AI control, replays or local multiplayer, split it:
 
@@ -480,7 +862,7 @@ For a single-player game, keep input handling inside the Player scene. If you la
 
 That is Unreal's PlayerController/Pawn split, and it is how an enemy can reuse the same movement code as the player (see the AI section). Do not build it on day one; build it when you need a second kind of controller.
 
-### 2.9. Game data and run state
+### 6.9. Game data and run state
 
 Separate data by lifetime:
 
@@ -504,7 +886,7 @@ extends Resource
 
 Start a new run with `Game.run = RunData.new()`, and saving becomes saving one resource (mind the security caveat in the saving and exporting section).
 
-### 2.10. Pause, game over, restart
+### 6.10. Pause, game over, restart
 
 - **Pause:** `get_tree().paused = true`, and set the pause menu's **Process Mode** to *When Paused* so it still runs.
 - **Game over:** change `Game` state, show a screen, offer retry or menu.
@@ -512,7 +894,7 @@ Start a new run with `Game.run = RunData.new()`, and saving becomes saving one r
 - **Quit:** `get_tree().quit()`. On the web this does nothing useful, so hide the button on web builds with `OS.has_feature("web")`.
 - **Anything that must survive a reload** (score, progress) must live outside the level: in the `Game` autoload or a saved resource.
 
-### 2.11. Suggested build order
+### 6.11. Suggested build order
 
 A sequence that keeps you playable at every step. Do not build the framework before the game.
 
@@ -528,344 +910,13 @@ A sequence that keeps you playable at every step. Do not build the framework bef
 10. **Save/load** and a test **export** (the saving and exporting section). Export early to catch problems when they are cheap.
 11. **Polish:** animation, audio, screen shake, transitions.
 
-### 2.12. Where the files go
+### 6.12. Where the files go
 
 Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout in [Godot Project Structure](010_foundations.md#3-project-structure): keep `main.tscn` with its script in a main-scene feature folder; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. The project-structure section owns the layout; this note covers scene lifecycle and responsibilities. Godot does not require these names, so adapt the example consistently rather than maintaining competing trees.
 
-### 2.13. Common pitfalls
+## 7. Architecture Patterns and State Machines
 
-1. **Building the whole framework first.** Make the character feel good before architecting menus.
-2. **Everything in autoloads.** They become a global junk drawer.
-3. **Level referencing the HUD (or vice versa) by node path.** Use signals or the event bus.
-4. **Run state stored inside the level**, then lost on restart.
-5. **Forgetting to unpause** before changing scene, so the next scene starts frozen.
-6. **Pause menu also paused** (Process Mode left on Inherit).
-7. **Signals connected to autoloads and never disconnected** from freed nodes. Disconnect in `_exit_tree`, or connect with objects that live as long as the autoload.
-8. **Relying on node order in the tree** for logic. Use explicit references or groups.
-9. **Testing only from the main menu.** Make every level runnable alone with macOS Cmd+R / Windows/Linux F6 so iteration stays fast.
-10. **Not exporting until the end.** Paths, case sensitivity and `user://` behave differently in an exported build.
-
----
-
-<a id="3-resources"></a>
-## 3. Resources
-
-A curated list of documentation, communities, plugins, templates, and prototype assets. Companion to [project structure](010_foundations.md#3-project-structure), [terrain](050_rendering-and-world.md#1-terrain), and [gameflow](#2-gameflow).
-
-Last reviewed: 2026-12-01. Link destinations and compatibility claims are time-sensitive; check upstream before adopting. The Godot Git Plugin's release binaries/build instructions and Terrain3D's current Asset Library listing were checked for this update.
-
-> **Verification scope:** links and compatibility claims can change. Older link checks and approximate star counts in this curated list are not live guarantees; follow the project links and confirm current release, license, and engine support before adoption.
-
-### Official documentation (start here)
-- **Godot Docs (stable)**: https://docs.godotengine.org/en/stable/ - the reference. Use the search bar and the "Tutorials" section.
-- **Godot Class Reference**: part of the docs. Open any class (e.g. `CharacterBody3D`) to see its properties, methods and signals.
-- **Godot Demo Projects**: https://github.com/godotengine/godot-demo-projects - working examples of most features, organized by topic. Reading them is one of the fastest ways to learn idiomatic patterns.
-- **GDScript Style Guide**: https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html - official naming and formatting conventions. Following it makes your code readable to other Godot devs.
-- **GDScript Reference**: https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/index.html - language rules, static typing, exported properties, signals, annotations and documentation comments.
-
-### Blog posts and articles
-- **Godot Engine blog**: https://godotengine.org/blog/ (the older `/news/` address still works) - release notes and feature explanations. Read the notes of each release you upgrade to, because APIs change between versions.
-- **GDQuest**: https://www.gdquest.com/ - free and paid tutorials on GDScript, shaders and game design. Includes the free in-browser course "Learn GDScript From Zero" and a GDScript formatter (a tool that rewrites code to a consistent style automatically).
-- **KidsCanCode Godot Recipes (4.x)**: https://kidscancode.org/godot_recipes/4.x/ - recipe-style practical articles organized by topic. Use the `/4.x/` URL; the root page is just a redirect notice.
-
-### Videos and courses
-- **Brackeys**: many older tutorials are still useful for fundamentals, but they target outdated versions, so verify APIs. (Channel status not re-checked.)
-- **GDQuest YouTube channel**: short, focused videos on specific techniques.
-
-### Community
-- **Godot Forum**: https://forum.godotengine.org/ - official Q&A, active.
-- **Godot Discord**: https://discord.gg/godotengine - official server, fast help.
-- **Reddit**: https://www.reddit.com/r/godot/ - official subreddit. Search before asking.
-
-### Essential plugins and addons
-Addons go in `res://addons/`, installed through `AssetLib` in the editor or copied manually. Two kinds exist, and the difference matters:
-- **GDScript addons** are plain scripts: copy them in and they run on any platform, but can break if the engine API changes.
-- **C++ / GDExtension addons** are compiled binaries: they must be built for your Godot version and your OS/CPU (e.g. Apple Silicon on macOS, x86_64 on Windows). On an unsupported version they will not load at all.
-
-| Addon | Repo | Type | License | Compatibility (checked 2026-12-01) |
-|---|---|---|---|---|
-| Godot Git Plugin | https://github.com/godotengine/godot-git-plugin | C++ GDExtension | MIT | Godot Foundation plugin. Install a prebuilt release matching Godot/platform where available. Building from source is optional and requires recursive submodules, SCons, CMake, Perl, and C++17/C90 compilers; follow the repo build instructions. Version control inside the editor. |
-| GUT (Godot Unit Test) | https://github.com/bitwes/Gut | GDScript | MIT | GUT 9.x for Godot 4. Match the GUT version to your Godot minor version (e.g. 9.7.1 for 4.7). |
-| Terrain3D | https://github.com/TokisanGames/Terrain3D | C++ GDExtension | MIT | Asset Library v1.1.0 listing: Godot 4.5–4.8+, Windows/Linux/macOS/mobile; verify platform/rendering notes (see [terrain guide](050_rendering-and-world.md#1-terrain)). |
-| Dialogic | https://github.com/dialogic-godot/dialogic | GDScript | MIT | Godot 4. Dialogue and visual novel system. |
-| Beehave | https://github.com/bitbrain/beehave | GDScript | MIT | Use 2.10+ for Godot 4.5+. Behavior trees for AI (see the AI guide). |
-| LimboAI | https://github.com/limbonaut/limboai | C++ (module or GDExtension) | MIT | Listed support up to Godot 4.6 - check before upgrading. Behavior trees + hierarchical state machines. |
-| Phantom Camera | https://github.com/ramokz/phantom-camera | GDScript | MIT | Godot 4.4+, 2D and 3D. Follow/blend/framing presets, inspired by Unity's Cinemachine (see the camera guide). |
-
-Note: this list is a starting point, not a ranking. Before adopting an addon, check its last update date, its issue tracker and whether it targets your Godot version.
-
-### Template libraries and starter projects
-
-A template is a ready-made project skeleton (menus, scene loading, settings) so you do not rebuild the same plumbing for every game. The trade-off: a template hides decisions. Read its code before adopting it, and delete what you do not need, otherwise you inherit complexity you do not understand.
-
-#### Built into the engine
-- **Script templates**: in the Script Editor, creating a new script offers a template choice (for example a basic movement script for `CharacterBody2D` / `CharacterBody3D`). You can add your own templates in the editor's script templates folder, so your team's patterns appear in the "new script" dialog. This is the best place for small reusable patterns.
-- **Godot Demo Projects** (see Official documentation): working examples rather than templates, ideal to read and adapt.
-
-#### Community starter projects (confirm upstream before adopting; link/claim checks are not a maintenance guarantee)
-
-| Project | Language | Approx. stars | What it is for |
-|---|---|---|---|
-| https://github.com/bitbrain/godot-gamejam | GDScript | ~815 | Godot 4 starter for 2D or 3D games, aimed at game jams. Gives menus and scaffolding so you start from a working skeleton. |
-| https://github.com/TinyTakinTeller/TakinGodotTemplate | GDScript | ~502 | General Godot 4 project template, inspired by Maaack's template. Contents not inspected, so review before adopting. |
-| https://github.com/chickensoft-games/GodotGame | C# | ~431 | For C# users. Sets up debug launch configs, testing locally and in CI, code coverage and dependency update checks. |
-| https://github.com/catprisbrey/Cats-Godot4-Modular-Souls-like-Template | GDScript | ~435 | Genre-specific souls-like template. Good to study how a combat and character system is split into loosely coupled parts. |
-
-Maaack's game template (menus, options, scene loading) is commonly recommended and is the inspiration for the Takin template above. It was not verified in this session, so check it yourself before relying on it.
-
-#### Related reference repositories
-- **derkork/godot-statecharts**: https://github.com/derkork/godot-statecharts (~1,634 stars) - state charts for Godot 4, a more structured state machine supporting hierarchy (see the state machine guide).
-- **gdquest-demos/godot-4-procedural-generation**: https://github.com/gdquest-demos/godot-4-procedural-generation - procedural generation algorithms explained in code.
-- **gaea-godot/gaea**: https://github.com/gaea-godot/gaea - procedural generation addon.
-
-#### Cautions
-- **Godot version**: many older templates and character controllers target Godot 3 (`KinematicBody`), which Godot 4 replaced with `CharacterBody`. Do not pull those into a Godot 4 project.
-- **Licenses**: record the license of every template you adopt in your project notes.
-- **Maintenance**: check the last commit date and open issues before building on a template.
-
-### Prototype textures and asset packs
-
-Prototype assets let you block out levels and test gameplay before real art exists. Grid textures matter because you can judge scale, distance and proportion at a glance.
-
-#### Kenney Prototype Textures (a useful starting pack)
-- **Pack**: https://kenney.nl/assets/prototype-textures - 75 files in the full pack. License is **CC0** (public domain: free for commercial use, no credit required; optional donations).
-- The Godot-packaged version has 13 grid textures in 6 colors, each 1024x1024.
-- **Asset Library, textures only**: https://godotengine.org/asset-library/asset/781 - for Godot 4.1+, packaged by Calinou. Source: https://github.com/Calinou/kenney-prototype-textures. Installs to `addons/kenney_prototype_textures/`.
-- **Kenney Prototype Tools**: https://godotengine.org/asset-library/asset/1630 - the same textures already applied to cube scenes, for blocking out levels. Source: https://github.com/GeroVeni/kenney_prototype_tools.
-- **Dev Blocks**: https://godotengine.org/asset-library/asset/1420 - blocks using Kenney's textures, aligned and scaled properly.
-
-#### Other free texture sources
-CC0 or public domain unless noted. Licenses were taken from the Qodot documentation, not checked on each site.
-- **AmbientCG**: https://ambientcg.com/
-- **Poly Haven**: https://polyhaven.com/textures
-- **FreePBR**: https://freepbr.com/
-- **OpenGameArt**: https://opengameart.org/textures/all - licenses vary per asset, check each one.
-
-#### Beyond textures
-Kenney's site (https://kenney.nl/assets) offers many free CC0 packs: 2D art, 3D models, UI and audio. Browse it to see what is current.
-
-#### Cautions
-- **Replace before release**: grid textures are for prototyping only, and leaving them in makes a game look unfinished.
-- **License tracking**: CC0 needs no credit, but other licenses (CC-BY for example) do. Record each asset's license in your vault.
-
----
-
-<a id="4-scripting-deep-dive"></a>
-## 4. Scripting Deep Dive
-
-### Related notes
-
-- [Godot primer](010_foundations.md#2-primer) — the node/scene model and essential GDScript overview.
-- [Godot tips](010_foundations.md#4-tips) — editor workflow and practical reminders.
-- [State machines](#5-state-machines) — organizing behavior into explicit states.
-
-Companion to [Godot Primer](010_foundations.md#2-primer) (subsection 2.4). Assumes Godot 4.x. Each concept is briefly explained when introduced.
-
-### 4.1. GDScript fundamentals
-
-#### Variables, constants, and types
-
-```gdscript
-var health: Variant = 100   # dynamic type: can hold values of different types later
-var speed: float = 6.0      # static type: assignments must be compatible with float
-var jump := 5.0             # ":=" infers the type from the value (float here), then locks it
-const MAX_HEALTH = 100      # constant: cannot change, evaluated at load time
-```
-
-**Why type things?** Types give the editor better autocomplete and let the parser catch many incompatible assignments before you run the game. Typed code can also be faster in some cases, but do not assume a measurable speedup without profiling.
-
-Common built-in types: `int`, `float`, `bool`, `String`, `Vector2`, `Vector3` (a group of 2 or 3 floats, used for positions, directions, velocities), `Array`, `Dictionary`, `Color`, `NodePath`, and `Variant` (a value that can hold different types).
-
-#### Typed collections
-
-```gdscript
-var enemies: Array[Enemy] = []                 # array that only accepts Enemy
-var scores: Dictionary = {"alice": 10}         # key -> value lookup
-```
-
-An `Array` is an ordered list; a `Dictionary` is a lookup table. Typed arrays give you autocomplete on elements.
-
-#### Control flow
-
-```gdscript
-if health <= 0:
-    die()
-elif health < 20:
-    show_warning()
-
-for i in 5:                 # 0,1,2,3,4
-    print(i)
-for enemy in enemies:       # iterate a collection
-    enemy.alert()
-while cooldown > 0.0:
-    cooldown -= 0.1
-
-match state:                # like switch, but with pattern matching; no fall-through
-    "idle": play_idle()
-    "run": play_run()
-    _: pass                 # "_" is the default case
-```
-
-Indentation (tabs by default) defines blocks, as in Python.
-
-#### Functions
-
-```gdscript
-func take_damage(amount: int, source: Node = null) -> void:
-    health -= amount
-    # `source` may be null when damage has no specific origin.
-```
-
-`-> void` means "returns nothing". `source: Node = null` is a parameter with a default value, so callers may omit it.
-
-#### Enums
-
-```gdscript
-enum State { IDLE, RUN, JUMP }
-var state: State = State.IDLE
-```
-
-An enum gives readable names to integer values, which is safer than raw strings or numbers for state tracking.
-
-#### Inner classes and `class_name`
-
-```gdscript
-class_name Player           # registers this script as a global type named Player
-extends CharacterBody3D
-```
-
-With `class_name`, other scripts can write `var p: Player`, and the type appears in the editor's "Create Node" dialog. Without it, you would have to `preload` the script file to reference it.
-
-<a id="42-annotations-the-keywords"></a>
-### 4.2. Annotations (the `@` keywords)
-
-Annotations are instructions to the engine/editor attached to the line below them.
-
-- `@export`: shows the variable in the Inspector so you can tune it without editing code. It also saves the value in the scene file.
-- `@export_range(0, 100, 1)`: same, but with a slider and limits.
-- `@export_enum("Easy", "Normal", "Hard")`: dropdown.
-- `@export_group("Movement")`: groups the following exports under a collapsible heading.
-- `@export var stats: ItemStats`: exports a custom Resource slot (drag a `.tres` into it).
-- `@onready`: delays initialization until just before `_ready()`, once children exist.
-- `@tool`: makes the script run **inside the editor**, not only in-game (useful for custom gizmos and editor tools; be careful, bugs can affect the editor itself).
-
-```gdscript
-@export_group("Movement")
-@export_range(1.0, 20.0, 0.5) var speed := 6.0
-@export var jump_velocity := 5.0
-```
-
-### 4.3. The full callback set
-
-Beyond the ones in the primer:
-
-- **`_init()`:** runs when the object is *constructed*, before it is in the tree. Children and the scene tree are not available. Use `_ready()` for almost everything.
-- **`_enter_tree()` / `_exit_tree()`:** fire when the node joins or leaves the tree. `_enter_tree` runs parent-first (opposite of `_ready`), `_exit_tree` is where you clean up connections to things outside your scene.
-- **`_ready()`:** called after this node and its children enter the tree. By default it runs only once for that node; removing and re-adding it does not run `_ready()` again unless you call `request_ready()` first.
-- **`_process(delta)` vs `_physics_process(delta)`:** see primer. Rule of thumb: movement and collision in physics, camera smoothing/animation/UI in process.
-- **`_input(event)` / `_unhandled_input(event)` / `_unhandled_key_input(event)`:** input flows through these in order; the first to mark the event handled stops it.
-- **`_notification(what)`:** low-level hook for engine events (e.g. `NOTIFICATION_WM_CLOSE_REQUEST`, `NOTIFICATION_PAUSED`).
-
-Callbacks can be turned on/off: `set_process(false)` stops `_process` for that node, which is a cheap optimization for idle nodes.
-
-### 4.4. Finding and referencing nodes safely
-
-```gdscript
-$Mesh                          # relative path shortcut
-$"Path/With Spaces/Node"       # quote if the name has spaces/special chars
-%Player                        # Unique Name: right-click a node > "Access as Unique Name"
-get_node("../Sibling")         # ".." = parent
-get_parent()
-get_tree().get_first_node_in_group("player")
-```
-
-**Why `%UniqueName` matters:** `$A/B/C` breaks the moment you reorganize the tree. A unique name is found anywhere inside the same scene regardless of position, so it survives refactoring.
-
-**Exported node references** are the most robust option:
-
-```gdscript
-@export var target: Node3D     # assign by dragging in the Inspector
-```
-
-This makes the dependency explicit and visible instead of hidden in a string path.
-
-### 4.5. Signals in depth
-
-A signal is a named event a node can emit. Listeners subscribe by connecting a function (a **callable**) to it.
-
-```gdscript
-signal health_changed(new_value: int, max_value: int)   # signals can carry arguments
-
-func take_damage(n: int) -> void:
-    health -= n
-    health_changed.emit(health, MAX_HEALTH)
-```
-
-Connecting in code:
-
-```gdscript
-player.health_changed.connect(_on_health_changed)
-player.health_changed.connect(_on_health_changed, CONNECT_ONE_SHOT)  # auto-disconnect after first call
-player.health_changed.disconnect(_on_health_changed)
-
-func _on_health_changed(new_value: int, max_value: int) -> void:
-    bar.value = float(new_value) / max_value
-```
-
-Connecting in the editor: select the node, open the **Node dock > Signals** tab, double-click a signal. This writes the connection into the `.tscn`. Prefer this for static connections between nodes in the same scene; prefer code for dynamically spawned nodes.
-
-**Lambdas** (anonymous inline functions) work as listeners:
-
-```gdscript
-button.pressed.connect(func(): print("clicked"))
-```
-
-**Naming convention:** handlers are `_on_<NodeName>_<signal_name>` (e.g. `_on_timer_timeout`).
-
-**Awaiting signals:** `await` pauses the function until a signal fires, without blocking the game:
-
-```gdscript
-func flash() -> void:
-    modulate = Color.RED
-    await get_tree().create_timer(0.1).timeout   # wait 0.1 s
-    modulate = Color.WHITE
-
-await animation_player.animation_finished
-```
-
-This is Godot's equivalent of Unreal's Delay node or latent actions, and it replaces most hand-written timers.
-
-**Common pitfall:** connecting the same function twice raises an error; check `is_connected()` or connect once in `_ready()`.
-
-### 4.6. Instancing scenes from code
-
-```gdscript
-const BULLET := preload("res://bullet/bullet.tscn")   # loaded at script-compile time
-
-func shoot() -> void:
-    var b := BULLET.instantiate()      # create a copy of the scene's node tree
-    b.global_position = $Muzzle.global_position
-    get_tree().current_scene.add_child(b)   # it is NOT alive until added to the tree
-```
-
-- **`preload(path)`:** loads at compile time; path must be a constant string. Fast, best for known assets.
-- **`load(path)`:** loads at runtime; path can be a variable. Use for dynamic choices.
-- **`instantiate()`:** makes a new live copy (like Unreal's SpawnActor).
-- **`queue_free()`:** removes a node safely at the end of the current frame. Never call `free()` on a node in the tree unless you know why: other code may still be touching it this frame.
-- **`global_position` vs `position`:** `position` is relative to the parent, `global_position` is in world space. Mixing them up is a very common bug when spawning things.
-
-### 4.7. Math you will use constantly
-
-- **`delta`:** seconds since last frame. Multiply any per-second quantity by it (`position.x += speed * delta`) so behavior doesn't depend on framerate.
-- **`lerp(a, b, t)`:** linear interpolation, blends from a to b by t (0..1). `lerp(current, target, 5.0 * delta)` is a quick smoothing idiom.
-- **`move_toward(from, to, step)`:** moves a value toward a target by at most `step`; ideal for acceleration/friction.
-- **`clamp(x, min, max)`:** limits a value to a range.
-- **`Vector3.normalized()`:** same direction, length 1. Needed so diagonal movement isn't faster.
-- **`direction_to()`, `distance_to()`:** between two vectors/positions.
-- **`look_at(target)`:** rotates a node to face a point.
-- **Basis / Transform3D:** a node's `transform` holds its position + rotation + scale. `transform.basis.z` is the node's local Z axis in world space (remember forward is -Z).
-
-### 4.8. Resources as data (custom resource scripts)
+### 7.1. Resources as data (custom resource scripts)
 
 ```gdscript
 class_name ItemStats
@@ -878,7 +929,7 @@ extends Resource
 
 Right-click in FileSystem > New Resource > ItemStats creates a `.tres` file you edit in the Inspector. Any script can then `@export var stats: ItemStats`. This separates **data** (resource) from **behavior** (node/script) and is the idiomatic way to define weapons, enemies, dialogue, etc.
 
-### 4.9. Autoloads (global singletons) in practice
+### 7.2. Autoloads (global singletons) in practice
 
 Project Settings > Globals (Autoload) > add a script/scene and give it a name, e.g. `Game`. It is then reachable everywhere as `Game.score`.
 
@@ -892,7 +943,7 @@ signal enemy_killed(enemy)
 
 Bad uses: dumping everything global. Overuse makes code tangled and hard to test, because anything can touch anything.
 
-### 4.10. Inheritance and composition
+### 7.3. Inheritance and composition
 
 ```gdscript
 class_name Enemy
@@ -914,7 +965,7 @@ func take_damage(n: int) -> void:
 
 Scenes can also inherit (New Inherited Scene). **Composition** (small child nodes each doing one job, e.g. a `HealthComponent` node) is usually preferred over deep inheritance chains, and fits Godot's node model naturally.
 
-### 4.11. Duck typing and safe calls
+### 7.4. Duck typing and safe calls
 
 ```gdscript
 if body.has_method("take_damage"):
@@ -927,65 +978,13 @@ if body.is_in_group("enemies"):
 
 This lets an `Area3D` hit anything that *can* take damage without knowing its exact class.
 
-### 4.12. Debugging and tooling
-
-- **`print()`, `print_debug()`, `push_warning()`, `push_error()`:** log to the Output panel; the last two also appear in the Debugger with a stack trace.
-- **`assert(condition, "message")`:** stops a debug run if a condition you believe is true isn't.
-- **Breakpoints:** click the gutter next to a line number; the game pauses there and the Debugger shows variables and the call stack.
-- **Remote Scene tree:** inspect and edit live nodes while the game runs.
-- **Profiler / Monitors (Debugger tab):** frame time per function, memory, draw calls, physics objects.
-- **Debug > Visible Collision Shapes:** shows colliders at runtime, which solves a large share of "why isn't it colliding" questions.
-- **Common error: `Invalid access to property or key on a base value of type 'Nil'`**: a variable is `null`, usually a node path that didn't resolve or an `@onready` used too early.
-
-### 4.13. Performance habits
-
-- Don't call `get_node`/`$` every frame; cache in an `@onready` variable.
-- Disable processing on nodes that don't need it.
-- Use typed GDScript.
-- Prefer signals over polling (checking a condition every frame).
-- Use object pooling (reuse bullets) only after profiling shows spawn cost is a real problem.
-
-### 4.14. GDScript vs C# vs C++ (GDExtension)
-
-- **GDScript:** tightest editor integration, fastest iteration, no compile step. Best default.
-- **C#:** requires the .NET build of Godot; stronger tooling and raw speed for heavy logic; slightly more friction (compile step, some features lag behind GDScript).
-- **GDExtension (C++/Rust):** native code loaded as a library, no engine recompile. For performance-critical systems or wrapping native libraries.
-
-You can mix them in one project.
-
-### 4.15. Style conventions (official style guide)
-
-- Files and variables/functions: `snake_case` (`player_controller.gd`, `take_damage`)
-- Classes and nodes: `PascalCase` (`class_name PlayerController`)
-- Constants and enum values: `CONSTANT_CASE`
-- Private-by-convention members start with `_` (`_velocity_cache`); GDScript has no true private.
-- Order inside a script: `class_name`, `extends`, docstring, signals, enums, constants, `@export` vars, regular vars, `@onready` vars, built-in callbacks, public methods, private methods.
-
-### 4.16. Common beginner pitfalls (checklist)
-
-1. Forgetting `* delta` on per-second values.
-2. Using `_process` for physics movement.
-3. Using `$Node` in a variable initializer without `@onready`.
-4. Forgetting `add_child()` after `instantiate()`.
-5. Mixing `position` and `global_position`.
-6. Shared Resources being edited unintentionally (use Make Unique / `duplicate()`).
-7. Freeing a node with `free()` instead of `queue_free()`.
-8. Collision not working because of missing CollisionShape or wrong layer/mask.
-9. Assuming forward is +Z (it is -Z).
-10. Not disconnecting signals from long-lived nodes to short-lived ones (leaks and errors).
-
----
-
-<a id="5-state-machines"></a>
-## 5. State Machines
-
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — nodes, scenes, and GDScript basics.
 - [Godot animation](040_animation.md#1-animation) — AnimationTree setup and playback.
-- [GDScript deep dive](#4-scripting-deep-dive) — signals and script organization.
+- [GDScript deep dive](#1-gdscript-fundamentals) — signals and script organization.
 
-### 5.1. Why state machines?
+### 7.5. Why state machines?
 
 A character does different things at different times: idle, run, jump, fall, attack, get hurt. The naive approach is a pile of booleans (`is_jumping`, `is_attacking`, `is_hurt`) checked with nested `if`s. This breaks down fast: what happens if `is_jumping` and `is_attacking` are both true? Every new feature multiplies the number of combinations you must reason about.
 
@@ -993,7 +992,7 @@ A **state machine** fixes this with one rule: the object is in **exactly one sta
 
 Unreal equivalent: an Animation State Machine, or a hand-rolled enum plus switch in a Character class.
 
-### 5.2. Level 1: enum + match (start here)
+### 7.6. Level 1: enum + match (start here)
 
 For a small controller, a single script is enough. An **enum** is a named list of constants; `match` is GDScript's switch statement.
 
@@ -1068,7 +1067,7 @@ func _state_fall(delta: float) -> void:
 **Pros:** one file, easy to read, no extra nodes.
 **Cons:** the file grows with every state, and states can't be reused between characters (player, enemy).
 
-### 5.3. Level 2: nodes as states (the idiomatic Godot way)
+### 7.7. Level 2: nodes as states (the idiomatic Godot way)
 
 Because everything in Godot is a node, a state can be a **child node with its own script**. The state machine is a parent node that tracks which child is active.
 
@@ -1173,7 +1172,7 @@ func physics_update(delta: float) -> void:
 **Pros:** each state is small and focused, reusable across characters, tweakable per state through `@export` in the Inspector.
 **Cons:** more files and nodes; overkill for a 3-state prototype.
 
-### 5.4. Which to choose?
+### 7.8. Which to choose?
 
 | Situation | Use |
 |---|---|
@@ -1183,7 +1182,7 @@ func physics_update(delta: float) -> void:
 
 Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godot animation](040_animation.md#1-animation) for driving its state machine.
 
-### 5.5. Design tips
+### 7.9. Design tips
 
 - **Enter/exit hooks matter.** `enter()` is where you start an animation, reset a timer, or apply a one-time impulse (the jump velocity). `exit()` is where you clean up. This is the main reason to move beyond plain `if` chains.
 - **Gravity placement.** Decide once whether gravity lives in each state or in the actor. Applying it in the actor (always, before the state runs) avoids forgetting it in a new state.
@@ -1194,13 +1193,81 @@ Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godo
 - **Hierarchical states:** if Run and Walk share code, make a base `GroundState` that extends `State`, and have both extend it. Inheritance gives you shared behavior without duplication.
 - **Pushdown / state stack:** for "go back to what I was doing" (e.g. hurt, then return to previous state), keep an array of states and push/pop.
 
-### 5.6. Common mistakes
+### 7.10. Common mistakes
 
 1. **Transitioning every frame.** A state that emits a transition each tick causes flicker. Ensure the condition is genuinely exclusive.
 2. **Forgetting `move_and_slide()`** in a state, so the character never moves.
 3. **States holding stale data.** Reset in `enter()`, not in `_ready()`, since a state is entered many times.
 4. **States reaching into each other.** Route everything through the machine.
 5. **Using `_physics_process` in state nodes too.** Only the machine should tick; otherwise inactive states keep running. (This is why `State` uses `physics_update`, a plain function, instead of the engine callback.)
+
+---
+
+## 8. Debugging and Performance
+
+### 8.1. Debugging and tooling
+
+- **`print()`, `print_debug()`, `push_warning()`, `push_error()`:** log to the Output panel; the last two also appear in the Debugger with a stack trace.
+- **`assert(condition, "message")`:** stops a debug run if a condition you believe is true isn't.
+- **Breakpoints:** click the gutter next to a line number; the game pauses there and the Debugger shows variables and the call stack.
+- **Remote Scene tree:** inspect and edit live nodes while the game runs.
+- **Profiler / Monitors (Debugger tab):** frame time per function, memory, draw calls, physics objects.
+- **Debug > Visible Collision Shapes:** shows colliders at runtime, which solves a large share of "why isn't it colliding" questions.
+- **Common error: `Invalid access to property or key on a base value of type 'Nil'`**: a variable is `null`, usually a node path that didn't resolve or an `@onready` used too early.
+
+### 8.2. Performance habits
+
+- Don't call `get_node`/`$` every frame; cache in an `@onready` variable.
+- Disable processing on nodes that don't need it.
+- Use typed GDScript.
+- Prefer signals over polling (checking a condition every frame).
+- Use object pooling (reuse bullets) only after profiling shows spawn cost is a real problem.
+
+### 8.3. GDScript vs C# vs C++ (GDExtension)
+
+- **GDScript:** tightest editor integration, fastest iteration, no compile step. Best default.
+- **C#:** requires the .NET build of Godot; stronger tooling and raw speed for heavy logic; slightly more friction (compile step, some features lag behind GDScript).
+- **GDExtension (C++/Rust):** native code loaded as a library, no engine recompile. For performance-critical systems or wrapping native libraries.
+
+You can mix them in one project.
+
+## 9. Pitfalls Checklist
+
+Before shipping a feature, check the habits that prevent the most common bugs:
+
+- Use `delta` for per-second changes and physics callbacks for physics movement.
+- Keep node references valid and add instantiated nodes to the scene tree.
+- Use correct local/global coordinates and avoid unintentionally shared resources.
+- Connect signals once, clean up long-lived connections, and handle awaited operations safely.
+- Test pause, restart, scene transitions, exported builds, and file paths.
+
+### 9.1. Gameflow pitfalls (original checklist)
+
+1. **Building the whole framework first.** Make the character feel good before architecting menus.
+2. **Everything in autoloads.** They become a global junk drawer.
+3. **Level referencing the HUD (or vice versa) by node path.** Use signals or the event bus.
+4. **Run state stored inside the level**, then lost on restart.
+5. **Forgetting to unpause** before changing scene, so the next scene starts frozen.
+6. **Pause menu also paused** (Process Mode left on Inherit).
+7. **Signals connected to autoloads and never disconnected** from freed nodes. Disconnect in `_exit_tree`, or connect with objects that live as long as the autoload.
+8. **Relying on node order in the tree** for logic. Use explicit references or groups.
+9. **Testing only from the main menu.** Make every level runnable alone with macOS Cmd+R / Windows/Linux F6 so iteration stays fast.
+10. **Not exporting until the end.** Paths, case sensitivity and `user://` behave differently in an exported build.
+
+---
+
+### 9.2. GDScript beginner pitfalls (original checklist)
+
+1. Forgetting `* delta` on per-second values.
+2. Using `_process` for physics movement.
+3. Using `$Node` in a variable initializer without `@onready`.
+4. Forgetting `add_child()` after `instantiate()`.
+5. Mixing `position` and `global_position`.
+6. Shared Resources being edited unintentionally (use Make Unique / `duplicate()`).
+7. Freeing a node with `free()` instead of `queue_free()`.
+8. Collision not working because of missing CollisionShape or wrong layer/mask.
+9. Assuming forward is +Z (it is -Z).
+10. Not disconnecting signals from long-lived nodes to short-lived ones (leaks and errors).
 
 ---
 
