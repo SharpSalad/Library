@@ -2,12 +2,12 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="17-ui"></a>
-## 17. UI
+<a id="1-ui"></a>
+## 1. UI
 
 Companion to the primer section. Covers how Godot builds interfaces: Control nodes, anchors, containers, themes, and wiring UI to gameplay.
 
-### 17.1. The mental model
+### 1.1. The mental model
 
 UI in Godot is just nodes again, but from a different family: everything inherits from **`Control`** (the 2D UI base class, itself a `CanvasItem`). Controls have a **rectangle** (position + size), not just a point, and they participate in a **layout system**.
 
@@ -25,7 +25,7 @@ Level
             └── Label (health)
 ```
 
-### 17.2. Common Control nodes
+### 1.2. Common Control nodes
 
 | Node | Purpose |
 |---|---|
@@ -39,7 +39,7 @@ Level
 | `ItemList` / `Tree` | Lists and hierarchies |
 | `TabContainer` | Tabs |
 
-### 17.3. Layout: anchors, margins and containers
+### 1.3. Layout: anchors, margins and containers
 
 This is the part that confuses newcomers most. There are two ways to position controls.
 
@@ -74,7 +74,7 @@ A common recipe: put a `Label` and a `Control` spacer in an `HBoxContainer`, and
 
 Controls also have a **Custom Minimum Size** that stops containers from squeezing them smaller.
 
-### 17.4. Themes
+### 1.4. Themes
 
 A **`Theme`** is a resource that holds fonts, colors, spacing constants and **StyleBoxes** (the backgrounds/borders of controls). Assign a theme to a top-level control and every child inherits it, like a CSS cascade.
 
@@ -85,7 +85,7 @@ A **`Theme`** is a resource that holds fonts, colors, spacing constants and **St
 
 Per-control overrides exist in the Inspector under *Theme Overrides*, handy for one-offs, but a shared theme keeps the game consistent.
 
-### 17.5. Signals: connecting UI to code
+### 1.5. Signals: connecting UI to code
 
 Controls communicate through signals.
 
@@ -105,7 +105,7 @@ func _on_start_pressed() -> void:
 
 Useful signals: `Button.pressed`, `Button.toggled(pressed)`, `LineEdit.text_submitted(text)`, `Range.value_changed(value)` (sliders), `Control.gui_input(event)`, `mouse_entered` / `mouse_exited`.
 
-### 17.6. Connecting a HUD to gameplay
+### 1.6. Connecting a HUD to gameplay
 
 The HUD should **listen**, not be reached into. The player emits a signal; the HUD updates. The player never knows the HUD exists.
 
@@ -139,7 +139,7 @@ func _on_health_changed(current: int, maximum: int) -> void:
 
 If HUD and player live in different scenes, route through an **event bus autoload** (see the scripting deep-dive) instead of an exported reference.
 
-### 17.7. Focus, keyboard and gamepad navigation
+### 1.7. Focus, keyboard and gamepad navigation
 
 Controls can have **focus**: the one control that receives keyboard/gamepad input. The built-in actions `ui_up`, `ui_down`, `ui_accept`, `ui_cancel` drive navigation between focusable controls. For gamepad support:
 
@@ -147,7 +147,7 @@ Controls can have **focus**: the one control that receives keyboard/gamepad inpu
 - Set **Focus Neighbors** in the Inspector if the automatic order is wrong.
 - Style the focus state in the theme so players can see the selection.
 
-### 17.8. Mouse input and mouse filter
+### 1.8. Mouse input and mouse filter
 
 Each Control has a **Mouse Filter**:
 
@@ -159,7 +159,7 @@ A full-screen decorative `Control` set to *Stop* will **block clicks to everythi
 
 In gameplay code, use `_unhandled_input` so clicks on UI don't also trigger game actions.
 
-### 17.9. Pausing and menus
+### 1.9. Pausing and menus
 
 `get_tree().paused = true` freezes nodes whose **Process Mode** is *Inherit/Pausable*. Set your pause menu's **Process Mode to *When Paused*** (or *Always*) so it still works while the game is frozen.
 
@@ -172,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
         $PauseMenu.visible = get_tree().paused
 ```
 
-### 17.10. Scaling to different screen sizes
+### 1.10. Scaling to different screen sizes
 
 In **Project Settings → Display → Window → Stretch**:
 
@@ -183,12 +183,12 @@ In **Project Settings → Display → Window → Stretch**:
 
 Set a sensible **base window size** (e.g. 1920x1080) and build the UI at that size.
 
-### 17.11. World-space and in-3D UI
+### 1.11. World-space and in-3D UI
 
 - **Floating health bars over enemies:** use a `Sprite3D` or `Label3D`, or put Controls in a `SubViewport` and show it on a `Sprite3D`/`MeshInstance3D`.
 - **Project a 3D position to screen:** `camera.unproject_position(world_pos)` gives the 2D screen point, handy for placing a marker over an object. Check `camera.is_position_behind(world_pos)` first.
 
-### 17.12. Pitfalls
+### 1.12. Pitfalls
 
 1. **Moving a container's child by hand.** The container resets it on the next layout pass. Change the container, margins or flags instead.
 2. **Mouse Filter *Stop* on decorative nodes** blocking buttons.
@@ -202,24 +202,24 @@ Set a sensible **base window size** (e.g. 1920x1080) and build the UI at that si
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — node and scene fundamentals.
-- [Scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — signals and event buses.
-- [Game flow](020_scripting-and-architecture.md#6-gameflow) — scene transitions and menus.
-- [Animation](040_animation.md#13-animation) — animating controls and UI feedback.
+- [Scripting deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive) — signals and event buses.
+- [Game flow](020_scripting-and-architecture.md#2-gameflow) — scene transitions and menus.
+- [Animation](040_animation.md#1-animation) — animating controls and UI feedback.
 
 ---
 
-<a id="18-audio"></a>
-## 18. Audio
+<a id="2-audio"></a>
+## 2. Audio
 
 Companion to the primer section. Covers playing sounds, music, the mixing system and common patterns. Unreal equivalents: Sound Cue/MetaSounds, Sound Class/Submix, Attenuation. Shortcuts are macOS first, then Windows/Linux.
 
 **Default shortcuts:** macOS first: **Cmd+R** runs the current scene; Windows/Linux: **F6**. To run the project, use **Cmd+B** on macOS or **F5** on Windows/Linux. These are Godot 4.x editor defaults; check Editor > Editor Settings > Shortcuts if customized. See [Godot’s default key mapping](https://docs.godotengine.org/en/4.6/tutorials/editor/default_key_mapping.html) and [running the current scene](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html).
 
-Related notes: [coroutines and tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening), [animation-synced sound](040_animation.md#13-animation), and [saving settings](070_data-and-delivery.md#19-saving-and-exporting).
+Related notes: [coroutines and tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening), [animation-synced sound](040_animation.md#1-animation), and [saving settings](070_data-and-delivery.md#1-saving-and-exporting).
 
 ---
 
-### 18.1. The three layers
+### 2.1. The three layers
 
 1. **Audio files** (`AudioStream` resources): the sound data.
 2. **Players** (nodes): play a stream.
@@ -227,7 +227,7 @@ Related notes: [coroutines and tweening](020_scripting-and-architecture.md#5-cor
 
 ---
 
-### 18.2. Importing audio
+### 2.2. Importing audio
 
 | Format | Use |
 |---|---|
@@ -241,7 +241,7 @@ Keep SFX in `res://audio/sfx/` and music in `res://audio/music/` (see the projec
 
 ---
 
-### 18.3. The player nodes
+### 2.3. The player nodes
 
 | Node | Behavior |
 |---|---|
@@ -268,7 +268,7 @@ func jump() -> void:
 
 ---
 
-### 18.4. Positional audio (2D/3D)
+### 2.4. Positional audio (2D/3D)
 
 `AudioStreamPlayer3D` simulates distance:
 
@@ -278,7 +278,7 @@ func jump() -> void:
 
 ---
 
-### 18.5. Buses: the mixer
+### 2.5. Buses: the mixer
 
 Open the **Audio** panel at the bottom of the editor (Audio tab). By default there is one bus, **Master**.
 
@@ -303,7 +303,7 @@ Use a slider from 0.0 to 1.0 and convert. `linear_to_db(0)` is negative infinity
 
 ---
 
-### 18.6. A simple audio manager (autoload)
+### 2.6. A simple audio manager (autoload)
 
 Playing a sound from a node that gets freed cuts the sound off (an enemy that dies mid-sound). An autoload spawns throwaway players:
 
@@ -334,7 +334,7 @@ Register it in Project Settings -> Globals (Autoload) as `Audio`. (See the gamef
 
 ---
 
-### 18.7. Making repeated sounds less repetitive
+### 2.7. Making repeated sounds less repetitive
 
 The same sample over and over sounds fake. Use **`AudioStreamRandomizer`** (a resource): add several streams, set random pitch and volume ranges, assign it as a player's Stream. Each `play()` picks a variation. Or do it in code:
 
@@ -345,7 +345,7 @@ func randomize_pitch(player: AudioStreamPlayer) -> void:
 
 ---
 
-### 18.8. Music
+### 2.8. Music
 
 - Use an `AudioStreamPlayer` on the **Music** bus with a looping OGG.
 - **Crossfade** between tracks with a Tween (see the coroutines and tweening section): fade the old player's `volume_db` to -80 while fading the new one up.
@@ -376,20 +376,20 @@ Initialize `_current` to the player already playing the current track (or handle
 
 ---
 
-### 18.9. Syncing sound to animation
+### 2.9. Syncing sound to animation
 
 - Add an **audio track** or **Call Method track** in `AnimationPlayer` so footsteps trigger on the exact frame the foot lands (see the animation section).
 - Or emit a signal from an animation call and play the sound in a script.
 
 ---
 
-### 18.10. Procedural and generated audio
+### 2.10. Procedural and generated audio
 
 `AudioStreamGenerator` + `AudioStreamGeneratorPlayback` let you push audio samples from code (synth tones, procedural effects). Advanced and rarely needed at first. `AudioEffectSpectrumAnalyzer` on a bus lets visuals react to music.
 
 ---
 
-### 18.11. Platform notes
+### 2.11. Platform notes
 
 - **Web export:** browsers block audio until the user interacts (click/key). Show a "Click to start" screen.
 - **macOS:** if no sound plays, check the system output device and that the project's audio driver isn't set to Dummy (Project Settings -> Audio -> Driver).
@@ -397,7 +397,7 @@ Initialize `_current` to the player already playing the current track (or handle
 
 ---
 
-### 18.12. Common mistakes
+### 2.12. Common mistakes
 
 1. **Forgetting Loop in Import** and music stops.
 2. **Sound cut off** when the emitter is freed. Use a spawned one-shot player or autoload.
@@ -405,13 +405,13 @@ Initialize `_current` to the player already playing the current track (or handle
 4. **Everything on Master**, so settings sliders cannot separate music and SFX.
 5. **Overlap not allowed** (Max Polyphony 1), so rapid sounds restart.
 6. **3D audio inaudible** because the listener (camera) is far away. Use an `AudioListener3D` near the player.
-7. **Using WAV for long music** (huge files) or OGG for tiny frequent SFX (slight decode cost). Follow the table in subsection 18.2.
+7. **Using WAV for long music** (huge files) or OGG for tiny frequent SFX (slight decode cost). Follow the table in subsection 2.2.
 8. **Clipping.** Add a Limiter on Master.
 9. **Web audio silent** until a click.
 
 ---
 
-### 18.13. Suggested setup
+### 2.13. Suggested setup
 
 - Buses: Master -> Music, SFX, UI, Ambience.
 - Limiter on Master, Reverb on SFX as needed.

@@ -2,16 +2,16 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="5-coroutines-and-tweening"></a>
-## 5. Coroutines and Tweening
+<a id="1-coroutines-and-tweening"></a>
+## 1. Coroutines and Tweening
 
 Companion to the primer section and the scripting deep dive section. This covers how to do things *over time*: waiting, sequencing, and animating values. If you come from Unreal this is the equivalent of the **Delay** node, **Timelines** and **Lerp/Curve** workflows. Shortcuts are macOS first, then Windows/Linux.
 
-Related notes: [authored animation timelines](040_animation.md#13-animation), [VFX recipes](050_rendering-and-world.md#16-visual-effects), [audio crossfades](060_ui-and-audio.md#18-audio), and [camera smoothing](030_gameplay-and-ai.md#11-camera).
+Related notes: [authored animation timelines](040_animation.md#1-animation), [VFX recipes](050_rendering-and-world.md#2-visual-effects), [audio crossfades](060_ui-and-audio.md#2-audio), and [camera smoothing](030_gameplay-and-ai.md#2-camera).
 
 ---
 
-### 5.1. The problem
+### 1.1. The problem
 
 Game code runs once per frame. Anything that should take time ("flash red for 0.2 s, then fade out") has to be spread across frames. There are four main tools in Godot:
 
@@ -24,7 +24,7 @@ Game code runs once per frame. Anything that should take time ("flash red for 0.
 
 ---
 
-### 5.2. Coroutines with `await`
+### 1.2. Coroutines with `await`
 
 A **coroutine** is a function that can pause in the middle and resume later, without freezing the game. In GDScript, any function containing `await` becomes one.
 
@@ -87,7 +87,7 @@ This surprises people: **forgetting `await` on the call means the caller runs on
 
 ---
 
-### 5.3. The Timer node
+### 1.3. The Timer node
 
 A `Timer` is a node that counts down and emits `timeout`.
 
@@ -109,7 +109,7 @@ Use a Timer rather than `await create_timer` when you need to **inspect or cance
 
 ---
 
-### 5.4. Tweens: animating values in code
+### 1.4. Tweens: animating values in code
 
 A **Tween** interpolates a property from its current value to a target over time. It is code-driven, needs no editor setup, and is ideal for UI motion, pickups, hit reactions and polish.
 
@@ -189,7 +189,7 @@ By default tweens pause with the tree. `tween.set_pause_mode(Tween.TWEEN_PAUSE_P
 
 ---
 
-### 5.5. The Unreal Timeline equivalent
+### 1.5. The Unreal Timeline equivalent
 
 An Unreal **Timeline** is a node with curves that plays over a duration and outputs values you wire to things. Godot has no single identical node; you pick by how much authoring you need.
 
@@ -224,7 +224,7 @@ It is the closest to Unreal's Timeline: open the Animation panel at the bottom, 
 
 ---
 
-### 5.6. Choosing between them
+### 1.6. Choosing between them
 
 - **"Do X after N seconds"** -> `await get_tree().create_timer(n).timeout`
 - **Cooldown / repeating tick** -> `Timer` node
@@ -246,7 +246,7 @@ func open_chest() -> void:
 
 ---
 
-### 5.7. Frame-rate independent smoothing
+### 1.7. Frame-rate independent smoothing
 
 A common mistake is `position = position.lerp(target, 0.1)` every frame. It runs faster on a 144 Hz screen than a 60 Hz one. Use:
 
@@ -254,11 +254,11 @@ A common mistake is `position = position.lerp(target, 0.1)` every frame. It runs
 func _process(delta: float) -> void:
 	position = position.lerp(target, 1.0 - exp(-speed * delta))
 ```
-`speed` around 5-15 feels natural. The `exp` term makes the result the same regardless of frame rate. (See [camera smoothing](030_gameplay-and-ai.md#11-camera) for its use in a camera.)
+`speed` around 5-15 feels natural. The `exp` term makes the result the same regardless of frame rate. (See [camera smoothing](030_gameplay-and-ai.md#2-camera) for its use in a camera.)
 
 ---
 
-### 5.8. Common mistakes
+### 1.8. Common mistakes
 
 1. **Forgetting `await`** when calling a coroutine whose result you need.
 2. **Two tweens on the same property** fighting. Kill the old one first.
@@ -273,22 +273,22 @@ func _process(delta: float) -> void:
 
 ---
 
-<a id="6-gameflow"></a>
-## 6. Gameflow
+<a id="2-gameflow"></a>
+## 2. Gameflow
 
-Companion to [project structure](010_foundations.md#3-project-structure), the source of truth for the project folder layout, and [state machines](#9-state-machines). Assumes Godot 4.x.
+Companion to [project structure](010_foundations.md#3-project-structure), the source of truth for the project folder layout, and [state machines](#5-state-machines). Assumes Godot 4.x.
 
 Last reviewed: 2026-12-01.
 
-Related notes: [UI and pausing](060_ui-and-audio.md#17-ui), [saving](070_data-and-delivery.md#19-saving-and-exporting), [AI](030_gameplay-and-ai.md#10-ai), and [project structure](010_foundations.md#3-project-structure).
+Related notes: [UI and pausing](060_ui-and-audio.md#1-ui), [saving](070_data-and-delivery.md#1-saving-and-exporting), [AI](030_gameplay-and-ai.md#1-ai), and [project structure](010_foundations.md#3-project-structure).
 
-### 6.1. The problem Godot leaves to you
+### 2.1. The problem Godot leaves to you
 
 Unreal gives you a ready-made framework: GameMode, GameState, PlayerController, Pawn, PlayerState, HUD, GameInstance. Godot gives you **none of that**. There is only the SceneTree and nodes. This is freeing, but a new project with no structure turns into spaghetti: the player reaches into the HUD, the HUD reaches into the level, everything reaches into everything.
 
 **Gameflow** is the question "how does the game move between states and who owns what?": boot, main menu, loading, playing, paused, game over, next level. This file proposes a small, sturdy framework you can copy, with Unreal equivalents so you can map your existing mental model.
 
-### 6.2. Unreal to Godot mapping
+### 2.2. Unreal to Godot mapping
 
 | Unreal | Godot equivalent |
 |---|---|
@@ -306,7 +306,7 @@ Unreal gives you a ready-made framework: GameMode, GameState, PlayerController, 
 
 You do not need all of these. Add a piece only when a real problem asks for it.
 
-### 6.3. Scenes and the lifecycle of a run
+### 2.3. Scenes and the lifecycle of a run
 
 The typical flow of a small game:
 
@@ -323,7 +323,7 @@ Each box is a **scene**. Moving between them is a **scene change**. Two ways to 
 
 #### Persistent Main scene
 
-For a persistent Main scene, use a root with World, UI, and Transition children as shown in the small scene-tree sketch in subsection 6.3. **Put the scene and script in the folder structure from [project structure](010_foundations.md#3-project-structure), which is the source of truth**; this note explains runtime ownership, not a second directory convention.
+For a persistent Main scene, use a root with World, UI, and Transition children as shown in the small scene-tree sketch in subsection 2.3. **Put the scene and script in the folder structure from [project structure](010_foundations.md#3-project-structure), which is the source of truth**; this note explains runtime ownership, not a second directory convention.
 
 Autoloads (Project Settings → Globals):
 
@@ -336,7 +336,7 @@ Autoloads (Project Settings → Globals):
 
 Keep this list short. Four is plenty for most games.
 
-### 6.4. The Game autoload: a top-level state machine
+### 2.4. The Game autoload: a top-level state machine
 
 The game itself has states, and it is the same pattern as the state machines section, one level up.
 
@@ -361,7 +361,7 @@ func change_state(new_state: State) -> void:
 
 Other nodes react to `state_changed`. The HUD shows the pause menu when the state becomes `PAUSED`; the audio manager swaps music. Nobody needs a reference to anybody else. Setting `get_tree().paused` in one place avoids the classic bug of the game being paused with no way to unpause (see Pausing in the UI section).
 
-### 6.5. Loading and switching levels
+### 2.5. Loading and switching levels
 
 ```gdscript
 # In Main (main.gd)
@@ -408,7 +408,7 @@ func _process(_delta: float) -> void:
 
 `progress[0]` is a 0 to 1 value for a loading bar. You only need this for big levels; skip it in early development.
 
-### 6.6. The level as GameMode
+### 2.6. The level as GameMode
 
 Each level has a root script that defines *this level's rules*: spawn the player, start waves, detect victory. That replaces Unreal's GameMode.
 
@@ -443,7 +443,7 @@ func _on_player_died() -> void:
 
 This is also the benefit of the **macOS Cmd+R / Windows/Linux F6** run-current-scene workflow: because the level spawns its own player, you can press run on any level and it works in isolation, with no menu needed.
 
-### 6.7. Communication rules (so it does not become spaghetti)
+### 2.7. Communication rules (so it does not become spaghetti)
 
 1. **Call down:** a parent calls functions on its children.
 2. **Signal up:** a child announces events; it never references its parent.
@@ -471,7 +471,7 @@ Events.enemy_killed.connect(_on_enemy_killed)
 
 **Trade-off:** an event bus decouples nodes, but if overused it hides who depends on what. Prefer a direct signal when two nodes are in the same scene; use the bus across scene boundaries.
 
-### 6.8. Player: input and character separation
+### 2.8. Player: input and character separation
 
 For a single-player game, keep input handling inside the Player scene. If you later want AI control, replays or local multiplayer, split it:
 
@@ -480,7 +480,7 @@ For a single-player game, keep input handling inside the Player scene. If you la
 
 That is Unreal's PlayerController/Pawn split, and it is how an enemy can reuse the same movement code as the player (see the AI section). Do not build it on day one; build it when you need a second kind of controller.
 
-### 6.9. Game data and run state
+### 2.9. Game data and run state
 
 Separate data by lifetime:
 
@@ -504,7 +504,7 @@ extends Resource
 
 Start a new run with `Game.run = RunData.new()`, and saving becomes saving one resource (mind the security caveat in the saving and exporting section).
 
-### 6.10. Pause, game over, restart
+### 2.10. Pause, game over, restart
 
 - **Pause:** `get_tree().paused = true`, and set the pause menu's **Process Mode** to *When Paused* so it still runs.
 - **Game over:** change `Game` state, show a screen, offer retry or menu.
@@ -512,7 +512,7 @@ Start a new run with `Game.run = RunData.new()`, and saving becomes saving one r
 - **Quit:** `get_tree().quit()`. On the web this does nothing useful, so hide the button on web builds with `OS.has_feature("web")`.
 - **Anything that must survive a reload** (score, progress) must live outside the level: in the `Game` autoload or a saved resource.
 
-### 6.11. Suggested build order
+### 2.11. Suggested build order
 
 A sequence that keeps you playable at every step. Do not build the framework before the game.
 
@@ -528,11 +528,11 @@ A sequence that keeps you playable at every step. Do not build the framework bef
 10. **Save/load** and a test **export** (the saving and exporting section). Export early to catch problems when they are cheap.
 11. **Polish:** animation, audio, screen shake, transitions.
 
-### 6.12. Where the files go
+### 2.12. Where the files go
 
 Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout in [Godot Project Structure](010_foundations.md#3-project-structure): keep `main.tscn` with its script in a main-scene feature folder; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. The project-structure section owns the layout; this note covers scene lifecycle and responsibilities. Godot does not require these names, so adapt the example consistently rather than maintaining competing trees.
 
-### 6.13. Common pitfalls
+### 2.13. Common pitfalls
 
 1. **Building the whole framework first.** Make the character feel good before architecting menus.
 2. **Everything in autoloads.** They become a global junk drawer.
@@ -547,10 +547,10 @@ Do not create a separate gameflow-specific folder scheme. Follow the feature-bas
 
 ---
 
-<a id="7-resources"></a>
-## 7. Resources
+<a id="3-resources"></a>
+## 3. Resources
 
-A curated list of documentation, communities, plugins, templates, and prototype assets. Companion to [project structure](010_foundations.md#3-project-structure), [terrain](050_rendering-and-world.md#15-terrain), and [gameflow](#6-gameflow).
+A curated list of documentation, communities, plugins, templates, and prototype assets. Companion to [project structure](010_foundations.md#3-project-structure), [terrain](050_rendering-and-world.md#1-terrain), and [gameflow](#2-gameflow).
 
 Last reviewed: 2026-12-01. Link destinations and compatibility claims are time-sensitive; check upstream before adopting. The Godot Git Plugin's release binaries/build instructions and Terrain3D's current Asset Library listing were checked for this update.
 
@@ -586,7 +586,7 @@ Addons go in `res://addons/`, installed through `AssetLib` in the editor or copi
 |---|---|---|---|---|
 | Godot Git Plugin | https://github.com/godotengine/godot-git-plugin | C++ GDExtension | MIT | Godot Foundation plugin. Install a prebuilt release matching Godot/platform where available. Building from source is optional and requires recursive submodules, SCons, CMake, Perl, and C++17/C90 compilers; follow the repo build instructions. Version control inside the editor. |
 | GUT (Godot Unit Test) | https://github.com/bitwes/Gut | GDScript | MIT | GUT 9.x for Godot 4. Match the GUT version to your Godot minor version (e.g. 9.7.1 for 4.7). |
-| Terrain3D | https://github.com/TokisanGames/Terrain3D | C++ GDExtension | MIT | Asset Library v1.1.0 listing: Godot 4.5–4.8+, Windows/Linux/macOS/mobile; verify platform/rendering notes (see [terrain guide](050_rendering-and-world.md#15-terrain)). |
+| Terrain3D | https://github.com/TokisanGames/Terrain3D | C++ GDExtension | MIT | Asset Library v1.1.0 listing: Godot 4.5–4.8+, Windows/Linux/macOS/mobile; verify platform/rendering notes (see [terrain guide](050_rendering-and-world.md#1-terrain)). |
 | Dialogic | https://github.com/dialogic-godot/dialogic | GDScript | MIT | Godot 4. Dialogue and visual novel system. |
 | Beehave | https://github.com/bitbrain/beehave | GDScript | MIT | Use 2.10+ for Godot 4.5+. Behavior trees for AI (see the AI guide). |
 | LimboAI | https://github.com/limbonaut/limboai | C++ (module or GDExtension) | MIT | Listed support up to Godot 4.6 - check before upgrading. Behavior trees + hierarchical state machines. |
@@ -650,18 +650,18 @@ Kenney's site (https://kenney.nl/assets) offers many free CC0 packs: 2D art, 3D 
 
 ---
 
-<a id="8-scripting-deep-dive"></a>
-## 8. Scripting Deep Dive
+<a id="4-scripting-deep-dive"></a>
+## 4. Scripting Deep Dive
 
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — the node/scene model and essential GDScript overview.
 - [Godot tips](010_foundations.md#4-tips) — editor workflow and practical reminders.
-- [State machines](#9-state-machines) — organizing behavior into explicit states.
+- [State machines](#5-state-machines) — organizing behavior into explicit states.
 
 Companion to [Godot Primer](010_foundations.md#2-primer) (subsection 2.4). Assumes Godot 4.x. Each concept is briefly explained when introduced.
 
-### 8.1. GDScript fundamentals
+### 4.1. GDScript fundamentals
 
 #### Variables, constants, and types
 
@@ -736,8 +736,8 @@ extends CharacterBody3D
 
 With `class_name`, other scripts can write `var p: Player`, and the type appears in the editor's "Create Node" dialog. Without it, you would have to `preload` the script file to reference it.
 
-<a id="2-annotations-the-keywords"></a>
-### 8.2. Annotations (the `@` keywords)
+<a id="42-annotations-the-keywords"></a>
+### 4.2. Annotations (the `@` keywords)
 
 Annotations are instructions to the engine/editor attached to the line below them.
 
@@ -755,7 +755,7 @@ Annotations are instructions to the engine/editor attached to the line below the
 @export var jump_velocity := 5.0
 ```
 
-### 8.3. The full callback set
+### 4.3. The full callback set
 
 Beyond the ones in the primer:
 
@@ -768,7 +768,7 @@ Beyond the ones in the primer:
 
 Callbacks can be turned on/off: `set_process(false)` stops `_process` for that node, which is a cheap optimization for idle nodes.
 
-### 8.4. Finding and referencing nodes safely
+### 4.4. Finding and referencing nodes safely
 
 ```gdscript
 $Mesh                          # relative path shortcut
@@ -789,7 +789,7 @@ get_tree().get_first_node_in_group("player")
 
 This makes the dependency explicit and visible instead of hidden in a string path.
 
-### 8.5. Signals in depth
+### 4.5. Signals in depth
 
 A signal is a named event a node can emit. Listeners subscribe by connecting a function (a **callable**) to it.
 
@@ -837,7 +837,7 @@ This is Godot's equivalent of Unreal's Delay node or latent actions, and it repl
 
 **Common pitfall:** connecting the same function twice raises an error; check `is_connected()` or connect once in `_ready()`.
 
-### 8.6. Instancing scenes from code
+### 4.6. Instancing scenes from code
 
 ```gdscript
 const BULLET := preload("res://bullet/bullet.tscn")   # loaded at script-compile time
@@ -854,7 +854,7 @@ func shoot() -> void:
 - **`queue_free()`:** removes a node safely at the end of the current frame. Never call `free()` on a node in the tree unless you know why: other code may still be touching it this frame.
 - **`global_position` vs `position`:** `position` is relative to the parent, `global_position` is in world space. Mixing them up is a very common bug when spawning things.
 
-### 8.7. Math you will use constantly
+### 4.7. Math you will use constantly
 
 - **`delta`:** seconds since last frame. Multiply any per-second quantity by it (`position.x += speed * delta`) so behavior doesn't depend on framerate.
 - **`lerp(a, b, t)`:** linear interpolation, blends from a to b by t (0..1). `lerp(current, target, 5.0 * delta)` is a quick smoothing idiom.
@@ -865,7 +865,7 @@ func shoot() -> void:
 - **`look_at(target)`:** rotates a node to face a point.
 - **Basis / Transform3D:** a node's `transform` holds its position + rotation + scale. `transform.basis.z` is the node's local Z axis in world space (remember forward is -Z).
 
-### 8.8. Resources as data (custom resource scripts)
+### 4.8. Resources as data (custom resource scripts)
 
 ```gdscript
 class_name ItemStats
@@ -878,7 +878,7 @@ extends Resource
 
 Right-click in FileSystem > New Resource > ItemStats creates a `.tres` file you edit in the Inspector. Any script can then `@export var stats: ItemStats`. This separates **data** (resource) from **behavior** (node/script) and is the idiomatic way to define weapons, enemies, dialogue, etc.
 
-### 8.9. Autoloads (global singletons) in practice
+### 4.9. Autoloads (global singletons) in practice
 
 Project Settings > Globals (Autoload) > add a script/scene and give it a name, e.g. `Game`. It is then reachable everywhere as `Game.score`.
 
@@ -892,7 +892,7 @@ signal enemy_killed(enemy)
 
 Bad uses: dumping everything global. Overuse makes code tangled and hard to test, because anything can touch anything.
 
-### 8.10. Inheritance and composition
+### 4.10. Inheritance and composition
 
 ```gdscript
 class_name Enemy
@@ -914,7 +914,7 @@ func take_damage(n: int) -> void:
 
 Scenes can also inherit (New Inherited Scene). **Composition** (small child nodes each doing one job, e.g. a `HealthComponent` node) is usually preferred over deep inheritance chains, and fits Godot's node model naturally.
 
-### 8.11. Duck typing and safe calls
+### 4.11. Duck typing and safe calls
 
 ```gdscript
 if body.has_method("take_damage"):
@@ -927,7 +927,7 @@ if body.is_in_group("enemies"):
 
 This lets an `Area3D` hit anything that *can* take damage without knowing its exact class.
 
-### 8.12. Debugging and tooling
+### 4.12. Debugging and tooling
 
 - **`print()`, `print_debug()`, `push_warning()`, `push_error()`:** log to the Output panel; the last two also appear in the Debugger with a stack trace.
 - **`assert(condition, "message")`:** stops a debug run if a condition you believe is true isn't.
@@ -937,7 +937,7 @@ This lets an `Area3D` hit anything that *can* take damage without knowing its ex
 - **Debug > Visible Collision Shapes:** shows colliders at runtime, which solves a large share of "why isn't it colliding" questions.
 - **Common error: `Invalid access to property or key on a base value of type 'Nil'`**: a variable is `null`, usually a node path that didn't resolve or an `@onready` used too early.
 
-### 8.13. Performance habits
+### 4.13. Performance habits
 
 - Don't call `get_node`/`$` every frame; cache in an `@onready` variable.
 - Disable processing on nodes that don't need it.
@@ -945,7 +945,7 @@ This lets an `Area3D` hit anything that *can* take damage without knowing its ex
 - Prefer signals over polling (checking a condition every frame).
 - Use object pooling (reuse bullets) only after profiling shows spawn cost is a real problem.
 
-### 8.14. GDScript vs C# vs C++ (GDExtension)
+### 4.14. GDScript vs C# vs C++ (GDExtension)
 
 - **GDScript:** tightest editor integration, fastest iteration, no compile step. Best default.
 - **C#:** requires the .NET build of Godot; stronger tooling and raw speed for heavy logic; slightly more friction (compile step, some features lag behind GDScript).
@@ -953,7 +953,7 @@ This lets an `Area3D` hit anything that *can* take damage without knowing its ex
 
 You can mix them in one project.
 
-### 8.15. Style conventions (official style guide)
+### 4.15. Style conventions (official style guide)
 
 - Files and variables/functions: `snake_case` (`player_controller.gd`, `take_damage`)
 - Classes and nodes: `PascalCase` (`class_name PlayerController`)
@@ -961,7 +961,7 @@ You can mix them in one project.
 - Private-by-convention members start with `_` (`_velocity_cache`); GDScript has no true private.
 - Order inside a script: `class_name`, `extends`, docstring, signals, enums, constants, `@export` vars, regular vars, `@onready` vars, built-in callbacks, public methods, private methods.
 
-### 8.16. Common beginner pitfalls (checklist)
+### 4.16. Common beginner pitfalls (checklist)
 
 1. Forgetting `* delta` on per-second values.
 2. Using `_process` for physics movement.
@@ -976,16 +976,16 @@ You can mix them in one project.
 
 ---
 
-<a id="9-state-machines"></a>
-## 9. State Machines
+<a id="5-state-machines"></a>
+## 5. State Machines
 
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — nodes, scenes, and GDScript basics.
-- [Godot animation](040_animation.md#13-animation) — AnimationTree setup and playback.
-- [GDScript deep dive](#8-scripting-deep-dive) — signals and script organization.
+- [Godot animation](040_animation.md#1-animation) — AnimationTree setup and playback.
+- [GDScript deep dive](#4-scripting-deep-dive) — signals and script organization.
 
-### 9.1. Why state machines?
+### 5.1. Why state machines?
 
 A character does different things at different times: idle, run, jump, fall, attack, get hurt. The naive approach is a pile of booleans (`is_jumping`, `is_attacking`, `is_hurt`) checked with nested `if`s. This breaks down fast: what happens if `is_jumping` and `is_attacking` are both true? Every new feature multiplies the number of combinations you must reason about.
 
@@ -993,7 +993,7 @@ A **state machine** fixes this with one rule: the object is in **exactly one sta
 
 Unreal equivalent: an Animation State Machine, or a hand-rolled enum plus switch in a Character class.
 
-### 9.2. Level 1: enum + match (start here)
+### 5.2. Level 1: enum + match (start here)
 
 For a small controller, a single script is enough. An **enum** is a named list of constants; `match` is GDScript's switch statement.
 
@@ -1068,7 +1068,7 @@ func _state_fall(delta: float) -> void:
 **Pros:** one file, easy to read, no extra nodes.
 **Cons:** the file grows with every state, and states can't be reused between characters (player, enemy).
 
-### 9.3. Level 2: nodes as states (the idiomatic Godot way)
+### 5.3. Level 2: nodes as states (the idiomatic Godot way)
 
 Because everything in Godot is a node, a state can be a **child node with its own script**. The state machine is a parent node that tracks which child is active.
 
@@ -1173,17 +1173,17 @@ func physics_update(delta: float) -> void:
 **Pros:** each state is small and focused, reusable across characters, tweakable per state through `@export` in the Inspector.
 **Cons:** more files and nodes; overkill for a 3-state prototype.
 
-### 9.4. Which to choose?
+### 5.4. Which to choose?
 
 | Situation | Use |
 |---|---|
 | Prototype, under ~5 states | enum + match |
 | Player with many abilities, enemies sharing states | nodes as states |
-| Purely visual animation transitions (blend walk to run) | AnimationTree (see [Godot animation](040_animation.md#13-animation)) |
+| Purely visual animation transitions (blend walk to run) | AnimationTree (see [Godot animation](040_animation.md#1-animation)) |
 
-Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godot animation](040_animation.md#13-animation) for driving its state machine.
+Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godot animation](040_animation.md#1-animation) for driving its state machine.
 
-### 9.5. Design tips
+### 5.5. Design tips
 
 - **Enter/exit hooks matter.** `enter()` is where you start an animation, reset a timer, or apply a one-time impulse (the jump velocity). `exit()` is where you clean up. This is the main reason to move beyond plain `if` chains.
 - **Gravity placement.** Decide once whether gravity lives in each state or in the actor. Applying it in the actor (always, before the state runs) avoids forgetting it in a new state.
@@ -1194,7 +1194,7 @@ Keep gameplay state in code and visual playback in an `AnimationTree`; see [Godo
 - **Hierarchical states:** if Run and Walk share code, make a base `GroundState` that extends `State`, and have both extend it. Inheritance gives you shared behavior without duplication.
 - **Pushdown / state stack:** for "go back to what I was doing" (e.g. hurt, then return to previous state), keep an array of states and push/pop.
 
-### 9.6. Common mistakes
+### 5.6. Common mistakes
 
 1. **Transitioning every frame.** A state that emits a transition each tick causes flicker. Ensure the condition is genuinely exclusive.
 2. **Forgetting `move_and_slide()`** in a state, so the character never moves.

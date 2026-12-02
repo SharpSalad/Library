@@ -2,12 +2,12 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="10-ai"></a>
-## 10. AI
+<a id="1-ai"></a>
+## 1. AI
 
 Companion to the primer section, the state machines section and the scripting deep dive section. Assumes Godot 4.x.
 
-### 10.1. What "AI" means in a game
+### 1.1. What "AI" means in a game
 
 Game AI is not machine learning. It is code that makes a character *appear* to decide things. It splits into three separate problems, and keeping them separate keeps your code simple:
 
@@ -17,7 +17,7 @@ Game AI is not machine learning. It is code that makes a character *appear* to d
 
 Unreal equivalent: Behavior Trees + Blackboard + AIPerception + NavMesh. Godot ships only the **navigation** part. Perception and decision-making are built from ordinary nodes, signals and scripts.
 
-### 10.2. Structure of an enemy
+### 1.2. Structure of an enemy
 
 Use composition: small child nodes each doing one job.
 
@@ -37,7 +37,7 @@ Enemy (CharacterBody3D)           <- enemy.gd
 
 The state machine from the state machines section is the simplest and most common decision system. An enemy is the same pattern as the player, with AI input instead of keyboard input.
 
-### 10.3. Navigation: how an agent finds a path
+### 1.3. Navigation: how an agent finds a path
 
 Obstacle avoidance by hand (steering away from walls) gets complicated quickly. Godot provides **navigation** tools:
 
@@ -100,7 +100,7 @@ Enable **Avoidance** on the agent so a crowd of enemies steers around each other
 - **Dynamic obstacles** (doors, moving walls) need `NavigationObstacle3D` or a re-bake.
 - In 2D the same idea applies with `NavigationRegion2D` and `NavigationPolygon`.
 
-### 10.4. Perception
+### 1.4. Perception
 
 #### Vision radius with an Area3D
 
@@ -161,7 +161,7 @@ var sees_in_cone := forward.dot(to_target) > cos(deg_to_rad(60.0))   # 120 degre
 - **Memory:** store `last_known_position` when the player is lost, and go there before giving up. This is what makes AI feel believable, and it costs a single `Vector3` variable.
 - **Alert timers:** use a `Timer` node or `await get_tree().create_timer(3.0).timeout` for "lose interest after 3 seconds".
 
-### 10.5. Decision-making patterns
+### 1.5. Decision-making patterns
 
 #### Finite state machine (start here)
 
@@ -188,7 +188,7 @@ A tree of tasks evaluated top to bottom: **Selector** (try children until one su
 
 Start with a state machine, move to a behavior tree if it gets tangled, and treat the rest as advanced.
 
-### 10.6. Patrol and wandering
+### 1.6. Patrol and wandering
 
 - **Waypoints:** a parent `Node3D` with `Marker3D` children. The enemy walks to each in turn using the navigation agent.
 - **Path3D / PathFollow3D:** move along an authored curve for fixed routes (no pathfinding needed).
@@ -205,7 +205,7 @@ func next_waypoint() -> void:
 
 The `%` (modulo) wraps the index back to 0 after the last waypoint.
 
-### 10.7. Combat behavior
+### 1.7. Combat behavior
 
 - **Attack range vs chase range:** two different numbers. Stop moving and attack inside the first; start chasing inside the second.
 - **Cooldowns:** a `Timer` node (`one_shot = true`) or a float counting down by `delta`. Without cooldowns, enemies attack every frame.
@@ -214,14 +214,14 @@ The `%` (modulo) wraps the index back to 0 after the last waypoint.
 - **Reaction delay:** wait 0.2-0.4 s after noticing the player before acting. Instant reactions feel robotic and unfair.
 - **Don't let every enemy attack at once.** A simple "attack token" held by a manager autoload lets only 1-2 enemies attack at a time, which feels far better than a swarm.
 
-### 10.8. Making AI feel good
+### 1.8. Making AI feel good
 
 - **Imperfection:** random small delays, occasional misses and slightly slower speed than the player.
 - **Readable states:** a color change, an exclamation mark `Sprite3D`, or a sound when an enemy notices you. Players need to understand why the AI acts.
 - **Fairness:** let the player see danger before it hits them.
 - **Difficulty by tuning:** expose `speed`, `reaction_time`, `damage` and `sight_range` as `@export` variables or in an EnemyStats resource (see Resources in the primer). Different enemies become different `.tres` files, not different code.
 
-### 10.9. Performance
+### 1.9. Performance
 
 - **Don't repath every frame.** Use a repath timer, ideally with a small random offset per enemy so they don't all repath on the same frame.
 - **Stagger expensive checks** (line of sight) across frames.
@@ -229,14 +229,14 @@ The `%` (modulo) wraps the index back to 0 after the last waypoint.
 - **Prefer `Area3D` overlaps over raycasting** every frame for simple detection; raycast only to confirm.
 - Profile before optimizing; a few dozen navigation agents are fine.
 
-### 10.10. Debugging AI
+### 1.10. Debugging AI
 
 - **Debug → Visible Navigation** to see the mesh and agent paths. Debug → Visible Collision Shapes to see detection areas.
 - **Print the current state** in a `Label3D` above the enemy while developing.
 - Enable the navigation agent's **Debug Enabled** property to draw its path.
 - **Common failure:** the enemy does not move. Check, in order: navigation mesh baked? agent radius fits the corridor? target on the navigation mesh? `move_and_slide()` actually called? navigation map ready (wait one physics frame)?
 
-### 10.11. Common pitfalls
+### 1.11. Common pitfalls
 
 1. **Forgetting to bake** the navigation mesh, or not re-baking after editing the level.
 2. **Treating NavigationAgent as a mover.** It only gives the next point; you move the body.
@@ -251,23 +251,23 @@ The `%` (modulo) wraps the index back to 0 after the last waypoint.
 
 ### Related notes
 
-- [State machines](020_scripting-and-architecture.md#9-state-machines) — implementing AI decisions as states.
-- [Raycasting](#12-raycasting) — physics queries and line-of-sight details.
-- [Animation](040_animation.md#13-animation) — telegraphs and hit timing.
-- [Resources](020_scripting-and-architecture.md#7-resources) — reusable enemy stats.
+- [State machines](020_scripting-and-architecture.md#5-state-machines) — implementing AI decisions as states.
+- [Raycasting](#3-raycasting) — physics queries and line-of-sight details.
+- [Animation](040_animation.md#1-animation) — telegraphs and hit timing.
+- [Resources](020_scripting-and-architecture.md#3-resources) — reusable enemy stats.
 
 ---
 
-<a id="11-camera"></a>
-## 11. Camera
+<a id="2-camera"></a>
+## 2. Camera
 
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — 2D vs. 3D and coordinate conventions.
-- [Godot animation](040_animation.md#13-animation) — AnimationPlayer and Tween camera effects.
-- [Godot procedural animation](040_animation.md#14-procedural-animation) — procedural motion and effects.
+- [Godot animation](040_animation.md#1-animation) — AnimationPlayer and Tween camera effects.
+- [Godot procedural animation](040_animation.md#2-procedural-animation) — procedural motion and effects.
 
-### 11.1. Camera basics
+### 2.1. Camera basics
 
 A camera is a node: `Camera2D` or `Camera3D`. The game renders what the **current** camera sees. Only one camera per viewport is current at a time; call `make_current()` to switch to another camera (or enable the desired `Camera2D`).
 
@@ -278,7 +278,7 @@ Since a camera is a node, **parenting decides how it follows**:
 
 Unreal equivalent: CameraComponent plus a SpringArm, but with no PlayerCameraManager. You compose behavior yourself.
 
-### 11.2. Camera3D properties
+### 2.2. Camera3D properties
 
 - **Projection:**
   - *Perspective:* things shrink with distance. Controlled by `fov` (field of view, vertical by default).
@@ -288,7 +288,7 @@ Unreal equivalent: CameraComponent plus a SpringArm, but with no PlayerCameraMan
 - **Cull Mask:** which visual layers this camera renders (useful for minimaps).
 - **Environment / Attributes:** per-camera environment overrides and depth of field.
 
-### 11.3. Building the tilted top-down camera
+### 2.3. Building the tilted top-down camera
 
 A tilted view is a camera pitched downward, placed behind and above the player. The cleanest structure uses a pivot node:
 
@@ -346,7 +346,7 @@ func _physics_process(_delta: float) -> void:
 
 `rotated(axis, angle)` spins a vector around an axis. Using `Vector3.UP` (the Y axis) rotates the input on the ground plane only.
 
-### 11.4. Camera2D
+### 2.4. Camera2D
 
 In 2D, add a `Camera2D` as a child of the player and it follows automatically. Key properties:
 
@@ -356,7 +356,7 @@ In 2D, add a `Camera2D` as a child of the player and it follows automatically. K
 - **Limits:** set `limit_left`, `limit_right`, `limit_top`, and `limit_bottom` to constrain the camera to level bounds; enable `limit_enabled`.
 - **Pixel art tip:** set the project's stretch mode to `canvas_items` or `viewport` and use integer zoom to avoid shimmering pixels.
 
-### 11.5. Effects
+### 2.5. Effects
 
 #### Screen shake
 
@@ -386,17 +386,17 @@ func _process(delta: float) -> void:
 - **Camera zones:** `Area3D` triggers that change the camera's target or offset per room.
 - **Occlusion:** in a tilted 3D view, walls may hide the player. Options: fade walls near the camera with a shader, raycast from camera to player and hide what it hits, or design levels with low walls.
 
-### 11.6. SpringArm3D
+### 2.6. SpringArm3D
 
 For a third-person camera that must not clip through walls, use `SpringArm3D`. It casts a shape along its local **-Z** direction and shortens the camera offset when it detects an obstruction. Put the `Camera3D` under the arm (commonly under a pivot); configure the collision mask and margin for your level. It is less useful for a fixed top-down tilt, but common for over-the-shoulder cameras.
 
-### 11.7. Multiple cameras and viewports
+### 2.7. Multiple cameras and viewports
 
 - **Switch cameras:** call `make_current()` on the one you want.
 - **Split screen / minimap:** use a `SubViewport` containing its own camera and display it through a `SubViewportContainer` or as a texture.
 - **Cutscenes:** animate a dedicated camera with an AnimationPlayer, then switch to it.
 
-### 11.8. Pitfalls
+### 2.8. Pitfalls
 
 1. **No current camera**, which gives a gray screen. Check the `Current` property.
 2. **Camera parented to the player with a rotating player**, so the view spins with every turn. Use a separate rig that copies only position.
@@ -407,16 +407,16 @@ For a third-person camera that must not clip through walls, use `SpringArm3D`. I
 
 ---
 
-<a id="12-raycasting"></a>
-## 12. Raycasting
+<a id="3-raycasting"></a>
+## 3. Raycasting
 
 Companion to the primer section. A raycast asks the physics world: "if I shoot an invisible line from A to B, what does it hit first?" It is the tool behind line of sight, ground detection, mouse picking, hitscan weapons, and interaction prompts. Shortcuts are macOS first, then Windows/Linux.
 
-Related notes: [enemy line of sight](#10-ai) and [procedural foot placement](040_animation.md#14-procedural-animation).
+Related notes: [enemy line of sight](#1-ai) and [procedural foot placement](040_animation.md#2-procedural-animation).
 
 ---
 
-### 12.1. The concept
+### 3.1. The concept
 
 A **ray** is a line with a start point and an end point (or a direction and length). The physics engine checks every collider along that line and tells you about the **first** one hit: where, which object, and which way its surface faces.
 
@@ -424,7 +424,7 @@ Unreal equivalent: **Line Trace by Channel**. Godot uses **collision layers and 
 
 ---
 
-### 12.2. Two ways to raycast
+### 3.2. Two ways to raycast
 
 | Approach | What it is | Use when |
 |---|---|---|
@@ -435,7 +435,7 @@ Choose the node when you want to *look at a result every frame*, and the query w
 
 ---
 
-### 12.3. The RayCast node
+### 3.3. The RayCast node
 
 Add a `RayCast3D` as a child of whatever should cast (the player, an enemy's head). Set:
 
@@ -464,7 +464,7 @@ Turn on **Debug -> Visible Collision Shapes** to see rays drawn in the running g
 
 ---
 
-### 12.4. Querying the physics space directly
+### 3.4. Querying the physics space directly
 
 For on-demand casts you talk to the physics server through the world's **direct space state**.
 
@@ -506,7 +506,7 @@ func fire() -> void:   # call from _physics_process when the fire input is press
 
 ---
 
-### 12.5. Bit masks explained
+### 3.5. Bit masks explained
 
 Collision layers/masks are stored as a number whose binary digits are on/off switches. Layer 1 is bit 0, layer 2 is bit 1, and so on.
 
@@ -520,7 +520,7 @@ query.collision_mask = (1 << 0) | (1 << 3)   # layers 1 and 4
 
 ---
 
-### 12.6. Mouse picking: ray from the camera
+### 3.6. Mouse picking: ray from the camera
 
 The classic top-down or RTS task: what is under the mouse?
 
@@ -553,7 +553,7 @@ This plane is at the world origin; use a different plane distance or normal for 
 
 ---
 
-### 12.7. Common uses
+### 3.7. Common uses
 
 **Ground check / stepping:** a short downward ray under the feet. (`CharacterBody3D.is_on_floor()` already covers the basic case; use rays for slope info or ledge detection.)
 
@@ -567,7 +567,7 @@ This plane is at the world origin; use a different plane distance or normal for 
 
 ---
 
-### 12.8. Beyond a thin ray
+### 3.8. Beyond a thin ray
 
 A ray has no thickness, so it slips through gaps a character could not. Alternatives:
 
@@ -581,7 +581,7 @@ If your "ray" misses things you expected it to hit, try a thin `ShapeCast3D` ins
 
 ---
 
-### 12.9. Common mistakes
+### 3.9. Common mistakes
 
 1. **Hitting yourself.** Use `exclude` in code or **Exclude Parent** on the node.
 2. **Wrong mask.** The ray finds nothing because the target's layer is not in the mask. This is the most common cause of "it doesn't work".
@@ -594,7 +594,7 @@ If your "ray" misses things you expected it to hit, try a thin `ShapeCast3D` ins
 
 ---
 
-### 12.10. Debugging rays
+### 3.10. Debugging rays
 
 - **Debug -> Visible Collision Shapes** shows `RayCast` nodes in the running game.
 - Print `hit` to see exactly what the Dictionary contains.

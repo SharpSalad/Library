@@ -2,16 +2,16 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="13-animation"></a>
-## 13. Animation
+<a id="1-animation"></a>
+## 1. Animation
 
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — node and scene fundamentals.
-- [Godot state machines](020_scripting-and-architecture.md#9-state-machines) — gameplay state patterns.
-- [GDScript deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — callbacks and `await`.
+- [Godot state machines](020_scripting-and-architecture.md#5-state-machines) — gameplay state patterns.
+- [GDScript deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive) — callbacks and `await`.
 
-### 13.1. The four tools and when to use each
+### 1.1. The four tools and when to use each
 
 | Tool | What it is | Use for |
 |---|---|---|
@@ -22,7 +22,7 @@
 
 Unreal equivalents: Flipbook, Sequencer/Animation assets, Animation Blueprint, and Timelines/Interp nodes.
 
-### 13.2. AnimatedSprite2D
+### 1.2. AnimatedSprite2D
 
 Holds a `SpriteFrames` resource (see Resources in the primer) containing named animations like `idle` and `run`, each a list of frames with its own speed and loop flag.
 
@@ -41,7 +41,7 @@ func _physics_process(_delta: float) -> void:
 
 The signal `animation_finished` fires when a non-looping animation ends.
 
-### 13.3. AnimationPlayer
+### 1.3. AnimationPlayer
 
 The most important animation node. It stores **Animation resources**, each with **tracks**. A track targets one property of one node (by path) and holds **keyframes**.
 
@@ -88,7 +88,7 @@ Useful extras:
 - **Easing and interpolation:** each track has an interpolation mode (nearest, linear, cubic) and per-key easing curves.
 - **Root motion:** available for 3D in AnimationTree if your animations move the character.
 
-### 13.4. AnimationTree
+### 1.4. AnimationTree
 
 An `AnimationTree` does not store animations. It **reads** them from an `AnimationPlayer` (set its `Anim Player` property) and decides how to combine them.
 
@@ -120,13 +120,13 @@ func _physics_process(_delta: float) -> void:
     tree.set("parameters/conditions/is_moving", velocity.length() > 0.1)
 ```
 
-`travel()` requests a destination using the state machine graph and its transitions; conditions can be exposed as named booleans at `parameters/conditions/<name>`. For transition-condition behavior and state-graph design, see [Godot state machines](020_scripting-and-architecture.md#9-state-machines).
+`travel()` requests a destination using the state machine graph and its transitions; conditions can be exposed as named booleans at `parameters/conditions/<name>`. For transition-condition behavior and state-graph design, see [Godot state machines](020_scripting-and-architecture.md#5-state-machines).
 
 #### State machines: code vs AnimationTree
 
-Keep **gameplay logic** in code and use the AnimationTree for **presentation**. See [Godot state machines](020_scripting-and-architecture.md#9-state-machines) for gameplay-state design.
+Keep **gameplay logic** in code and use the AnimationTree for **presentation**. See [Godot state machines](020_scripting-and-architecture.md#5-state-machines) for gameplay-state design.
 
-### 13.5. Tweens
+### 1.5. Tweens
 
 A **Tween** animates properties from code, with no editor setup. It is created, runs once, and cleans itself up.
 
@@ -163,13 +163,13 @@ Important points:
 - Tweens are tied to the node that created them: free the node and the tween stops.
 - Use tweens for **one-off effects** and AnimationPlayer for **authored, reusable** animations.
 
-### 13.6. 2D skeletal and 3D notes
+### 1.6. 2D skeletal and 3D notes
 
 - **2D cutout animation:** `Skeleton2D` + `Bone2D` + `Polygon2D`, keyed in AnimationPlayer.
 - **3D models:** import `.glb`/`.gltf`. Animations arrive inside the imported scene; use **Open as Editable Children** or **New Inherited Scene** to add your own nodes. Set loop mode on the clips in the Import dock (they often import non-looping).
 - **Mixamo / retargeting:** Godot 4 supports bone retargeting through the import settings with a `SkeletonProfileHumanoid`.
 
-### 13.7. Common pitfalls
+### 1.7. Common pitfalls
 
 1. **AnimationTree not active**, so nothing animates.
 2. **Animation fights your code.** If an animation keys `position` and your script also sets it, the last writer wins each frame. Animate a child node (e.g. the mesh) instead of the physics body.
@@ -181,16 +181,16 @@ Important points:
 
 ---
 
-<a id="14-procedural-animation"></a>
-## 14. Procedural Animation
+<a id="2-procedural-animation"></a>
+## 2. Procedural Animation
 
 Companion to the animation section. **Procedural animation** means motion computed by code at runtime instead of authored as keyframes. It reacts to the world: feet land on uneven ground, a head turns to look at something, a tail trails behind. Unreal equivalents: **Control Rig**, **IK Rig**, **Look At / Two Bone IK** nodes. Shortcuts are macOS first, then Windows/Linux.
 
-Related notes: [authored animation](#13-animation), [raycasting](030_gameplay-and-ai.md#12-raycasting), and [coroutines and tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening).
+Related notes: [authored animation](#1-animation), [raycasting](030_gameplay-and-ai.md#3-raycasting), and [coroutines and tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening).
 
 ---
 
-### 14.1. When to use it
+### 2.1. When to use it
 
 | Authored (AnimationPlayer) | Procedural (code) |
 |---|---|
@@ -203,7 +203,7 @@ Most games **mix both**: authored base animation plus a procedural layer on top.
 
 ---
 
-### 14.2. Simple procedural motion with math
+### 2.2. Simple procedural motion with math
 
 The cheapest techniques need no skeleton at all.
 
@@ -235,7 +235,7 @@ func _physics_process(delta: float) -> void:
 
 ---
 
-### 14.3. Spring and damper motion
+### 2.3. Spring and damper motion
 
 A **spring** pulls a value toward a target with overshoot, producing organic follow-through: hair, antennas, camera lag, UI wobble.
 
@@ -259,7 +259,7 @@ This is a simulation, so keep `delta` stable; call from `_physics_process` for c
 
 ---
 
-### 14.4. Skeleton basics (3D)
+### 2.4. Skeleton basics (3D)
 
 For skeletal characters you work with:
 
@@ -290,7 +290,7 @@ func _process(_delta: float) -> void:
 
 ---
 
-### 14.5. SkeletonModifier3D and built-in IK (Godot 4.3+)
+### 2.5. SkeletonModifier3D and built-in IK (Godot 4.3+)
 
 **Inverse Kinematics (IK)** solves "given where the hand/foot should be, what angles do the joints need?", the opposite of normal animation (angles -> position).
 
@@ -304,16 +304,16 @@ Basic workflow: add the modifier as a child of the `Skeleton3D`, set the bone na
 
 ---
 
-### 14.6. Foot placement (classic procedural technique)
+### 2.6. Foot placement (classic procedural technique)
 
 Goal: feet plant correctly on slopes and stairs.
 
-1. Cast a ray down from each foot (see [raycasting](030_gameplay-and-ai.md#12-raycasting)) to find the ground point and normal.
+1. Cast a ray down from each foot (see [raycasting](030_gameplay-and-ai.md#3-raycasting)) to find the ground point and normal.
 2. Move an **IK target** node to that point (plus a small foot-height offset).
 3. Let IK bend the leg to reach it.
 4. Lower the hips toward the lower foot so the leg doesn't overextend.
 5. Rotate the foot to match the ground normal (`Basis` from the normal).
-6. **Smooth** the targets with the exp-lerp from subsection 14.2 to avoid popping.
+6. **Smooth** the targets with the exp-lerp from subsection 2.2 to avoid popping.
 
 ```gdscript
 func update_foot(target_node: Node3D, foot_pos: Vector3) -> void:
@@ -328,12 +328,12 @@ func update_foot(target_node: Node3D, foot_pos: Vector3) -> void:
 
 ---
 
-### 14.7. Procedural walking for creatures (spiders, robots)
+### 2.7. Procedural walking for creatures (spiders, robots)
 
 Instead of an animation, decide *where each foot should be* and step when too far:
 
 1. Each leg has a **rest point** relative to the body.
-2. If the foot is farther than a threshold from its rest point, **step**: tween the foot to the new rest point along an arc (lift mid-step; see [coroutines and tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening)).
+2. If the foot is farther than a threshold from its rest point, **step**: tween the foot to the new rest point along an arc (lift mid-step; see [coroutines and tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening)).
 3. Only let a leg step if its **neighbors are grounded**, so legs alternate.
 4. IK bends each leg to its foot target.
 
@@ -341,7 +341,7 @@ The leg motion looks alive and adapts to any terrain with no authored walk cycle
 
 ---
 
-### 14.8. Look-at and aiming
+### 2.8. Look-at and aiming
 
 To turn a node toward a target:
 ```gdscript
@@ -361,7 +361,7 @@ func _process(delta: float) -> void:
 
 ---
 
-### 14.9. Ragdolls and physical animation
+### 2.9. Ragdolls and physical animation
 
 `PhysicalBone3D` nodes provide physics bodies that drive corresponding skeleton bones. In the Skeleton3D inspector choose **Create Physical Skeleton** to generate the physical-bone setup, then tune each generated body and joint. With Godot 4's explicit workflow, place a `PhysicalBoneSimulator3D` under the `Skeleton3D`; starting simulation on it activates the connected bones. A minimal death toggle is:
 ```gdscript
@@ -377,7 +377,7 @@ The path must match the scene tree and the skeleton must have correctly mapped p
 
 ---
 
-### 14.10. Procedural animation in 2D
+### 2.10. Procedural animation in 2D
 
 - Bob, squash, and spring techniques above work on `Node2D` too.
 - **`Skeleton2D` + `Bone2D`** support cutout animation and 2D IK (`SkeletonModification2D` stack).
@@ -385,7 +385,7 @@ The path must match the scene tree and the skeleton must have correctly mapped p
 
 ---
 
-### 14.11. Layering with authored animation
+### 2.11. Layering with authored animation
 
 Order of evaluation matters:
 
@@ -397,7 +397,7 @@ Moving bones directly in `_process` can be overwritten by the animation system o
 
 ---
 
-### 14.12. Common mistakes
+### 2.12. Common mistakes
 
 1. **Fighting the AnimationPlayer** by setting bone poses it overwrites.
 2. **Plain `lerp` on angles** causing spins; use `lerp_angle` / `slerp`.
@@ -409,7 +409,7 @@ Moving bones directly in `_process` can be overwritten by the animation system o
 
 ---
 
-### 14.13. Suggested learning path
+### 2.13. Suggested learning path
 
 1. Sine bob and spring on a sprite or mesh.
 2. `look_at` + smooth slerp head turn.

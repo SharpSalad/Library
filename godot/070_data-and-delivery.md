@@ -2,21 +2,21 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md)
 
-<a id="19-saving-and-exporting"></a>
-## 19. Saving and Exporting
+<a id="1-saving-and-exporting"></a>
+## 1. Saving and Exporting
 
 Companion to the primer section. Covers persisting game data, settings, and building your game for players.
 
 ### Part 1: Saving and loading
 
-#### 19.1. Where files go: `res://` vs `user://`
+#### 1.1. Where files go: `res://` vs `user://`
 
 - **`res://`** is your project folder. In an **exported** game it is **read-only** (packed inside the executable/PCK). Never save there.
 - **`user://`** is a per-user, writable folder that Godot maps to the right place on each OS (e.g. `%APPDATA%\Godot\app_userdata\<project>` on Windows). **All save data goes here.**
 
 You can open the folder from the editor: **Project → Open User Data Folder**. The project name (or `config/name`) decides the subfolder, so set a stable name early.
 
-### 19.2. Choosing a format
+### 1.2. Choosing a format
 
 | Method | Good for | Notes |
 |---|---|---|
@@ -25,7 +25,7 @@ You can open the folder from the editor: **Project → Open User Data Folder**. 
 | `var_to_str` / `FileAccess.store_var` | Save games using Godot types | Handles Vector2/3, Color, arrays natively |
 | Custom `Resource` + `ResourceSaver` | Structured save data | Typed, editor-inspectable; **security caveat below** |
 
-### 19.3. Settings with ConfigFile
+### 1.3. Settings with ConfigFile
 
 ```gdscript
 const PATH := "user://settings.cfg"
@@ -46,7 +46,7 @@ func load_settings() -> void:
 
 `load()` returns an error code (`OK` is 0). Always check it, since the first launch has no file.
 
-### 19.4. Save games with JSON
+### 1.4. Save games with JSON
 
 Build a plain `Dictionary` of what matters, then serialize it.
 
@@ -92,7 +92,7 @@ Points worth understanding:
 - `FileAccess.open()` returns `null` on failure; `FileAccess.get_open_error()` tells you why.
 - The file is closed automatically when the `FileAccess` variable goes out of scope.
 
-### 19.5. The "persist" group pattern
+### 1.5. The "persist" group pattern
 
 Hard-coding one big save function doesn't scale. A common pattern: any node that has state to save joins a **group** (e.g. `"persist"`) and implements `save()` and `load_data()`. The save system just loops over the group.
 
@@ -119,7 +119,7 @@ func collect_save_data() -> Array:
 
 This keeps each object responsible for its own data, which is the same "composition" thinking as the rest of Godot.
 
-### 19.6. Custom Resources as save data
+### 1.6. Custom Resources as save data
 
 ```gdscript
 # save_data.gd
@@ -141,7 +141,7 @@ func save_and_reload() -> SaveData:
 
 Pros: typed fields, no manual dictionary keys. **Security caveat:** resource files can refer to custom/script-backed resources, and loading serialized resources is not a safe way to accept untrusted input. Only load resource files you trust; for downloaded or shared saves, prefer a validated data format such as JSON.
 
-### 19.7. Save design advice
+### 1.7. Save design advice
 
 - **Separate data from nodes.** Save plain values (numbers, strings, arrays), not references to nodes. Rebuild the nodes on load.
 - **Write safely:** save to a temp file, then rename, so a crash mid-write can't destroy the only copy.
@@ -152,13 +152,13 @@ Pros: typed fields, no manual dictionary keys. **Security caveat:** resource fil
 
 ### Part 2: Exporting your game
 
-#### 19.8. Concepts
+#### 1.8. Concepts
 
 - An **export preset** is a saved configuration for one platform (Windows, Linux, macOS, Android, iOS, Web).
 - **Export templates** are prebuilt engine binaries for each platform. The editor does not contain them; you download them once through **Editor → Manage Export Templates**, and the version must **match your editor version exactly**.
 - The export produces your executable plus a **`.pck`** file (your packed project data), or embeds the PCK inside the executable.
 
-#### 19.9. Steps for a first export
+#### 1.9. Steps for a first export
 
 1. **Editor → Manage Export Templates → Download and Install.** (The templates must match the editor version.)
 2. **Project → Export → Add…** and pick a platform (e.g. Windows Desktop).
@@ -169,7 +169,7 @@ Pros: typed fields, no manual dictionary keys. **Security caveat:** resource fil
 
 Tip: **Export Project** vs **Export PCK/ZIP**: the former builds the full game, the latter only the data pack.
 
-#### 19.10. Platform notes
+#### 1.10. Platform notes
 
 - **Windows:** straightforward. To set the exe icon and metadata you need `rcedit` configured; otherwise the default Godot icon appears. Unsigned executables may trigger SmartScreen warnings.
 - **Linux:** export the binary and make sure it is marked executable.
@@ -177,14 +177,14 @@ Tip: **Export Project** vs **Export PCK/ZIP**: the former builds the full game, 
 - **Web (HTML5):** needs the files served over **HTTP(S)** (you can't just open the HTML file). Threading features need specific `Cross-Origin` headers; Godot 4.3+ offers a single-threaded mode to avoid that. itch.io handles hosting well.
 - **Android:** needs the Android SDK, a JDK, and a keystore for signing. Set these in **Editor Settings → Export → Android**.
 
-#### 19.11. Debug vs release
+#### 1.11. Debug vs release
 
 - **Debug exports** include debugging support and are bigger and slower. Use them while testing.
 - **Release exports** are optimized. Untick *Export With Debug* in the dialog.
 - Detect the mode in code: `OS.is_debug_build()`, or `OS.has_feature("editor")` to know if you're running inside the editor.
 - **Feature tags** (`OS.has_feature("windows")`, `"web"`, `"mobile"`) let you branch behavior per platform.
 
-#### 19.12. Project settings worth checking before exporting
+#### 1.12. Project settings worth checking before exporting
 
 - **Application → Config → Name and Icon.**
 - **Application → Run → Main Scene** (an unset main scene means the exported game does nothing).
@@ -192,13 +192,13 @@ Tip: **Export Project** vs **Export PCK/ZIP**: the former builds the full game, 
 - **Rendering:** the renderer choice (Forward+, Mobile, Compatibility). Compatibility is the safest for web and old hardware.
 - Version number: store it in a project setting such as `application/config/version` and show it in your UI.
 
-#### 19.13. Automating and distributing
+#### 1.13. Automating and distributing
 
 - **Command line:** `godot --headless --export-release "Windows Desktop" build/game.exe` exports without opening the editor, which suits **CI** (e.g. GitHub Actions with a Godot Docker image).
 - Commit `export_presets.cfg` (it's text). **Do not commit** keystores, passwords or signing credentials; `export_credentials.cfg` is kept separate for that reason, and should be git-ignored.
 - **Distribution:** itch.io (simplest, supports a `butler` CLI uploader), Steam (needs the GodotSteam plugin and Steamworks), Google Play and App Store.
 
-#### 19.14. Pitfalls
+#### 1.14. Pitfalls
 
 1. **Saving to `res://`**, which works in the editor and fails in the exported game.
 2. **Template version mismatch** with the editor version.
@@ -212,7 +212,7 @@ Tip: **Export Project** vs **Export PCK/ZIP**: the former builds the full game, 
 ### Related notes
 
 - [Godot primer](010_foundations.md#2-primer) — resources, nodes, and project basics.
-- [Resources](020_scripting-and-architecture.md#7-resources) — custom Resource authoring and reuse.
+- [Resources](020_scripting-and-architecture.md#3-resources) — custom Resource authoring and reuse.
 - [Project structure](010_foundations.md#3-project-structure) — project files and paths.
 - [Tips](010_foundations.md#4-tips) — debugging and release workflow.
 

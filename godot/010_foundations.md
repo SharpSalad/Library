@@ -16,15 +16,15 @@ Written for Godot 4.x · Last reviewed: 2026-12-01
 Start with the primer, then learn GDScript and project organization. Add focused systems as needed; gameflow and save/export help turn systems into a shippable game.
 
 1. [Primer](#2-primer)
-2. [Scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive)
+2. [Scripting deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive)
 3. [Project structure](#3-project-structure)
 4. [Tips](#4-tips)
-5. [State machines](020_scripting-and-architecture.md#9-state-machines)
-6. [Animation](040_animation.md#13-animation) and [coroutines/tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening)
-7. [UI](060_ui-and-audio.md#17-ui), [audio](060_ui-and-audio.md#18-audio), and [camera](030_gameplay-and-ai.md#11-camera)
-8. [Raycasting](030_gameplay-and-ai.md#12-raycasting), [AI](030_gameplay-and-ai.md#10-ai), and [procedural animation](040_animation.md#14-procedural-animation)
-9. [VFX](050_rendering-and-world.md#16-visual-effects), [terrain](050_rendering-and-world.md#15-terrain), and [resources](020_scripting-and-architecture.md#7-resources)
-10. [Gameflow](020_scripting-and-architecture.md#6-gameflow) and [save/load/export](070_data-and-delivery.md#19-saving-and-exporting)
+5. [State machines](020_scripting-and-architecture.md#5-state-machines)
+6. [Animation](040_animation.md#1-animation) and [coroutines/tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening)
+7. [UI](060_ui-and-audio.md#1-ui), [audio](060_ui-and-audio.md#2-audio), and [camera](030_gameplay-and-ai.md#2-camera)
+8. [Raycasting](030_gameplay-and-ai.md#3-raycasting), [AI](030_gameplay-and-ai.md#1-ai), and [procedural animation](040_animation.md#2-procedural-animation)
+9. [VFX](050_rendering-and-world.md#2-visual-effects), [terrain](050_rendering-and-world.md#1-terrain), and [resources](020_scripting-and-architecture.md#3-resources)
+10. [Gameflow](020_scripting-and-architecture.md#2-gameflow) and [save/load/export](070_data-and-delivery.md#1-saving-and-exporting)
 
 ---
 
@@ -33,7 +33,7 @@ Start with the primer, then learn GDScript and project organization. Add focused
 
 ### Related notes
 
-- [GDScript deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — language, callbacks, signals, and scene instancing.
+- [GDScript deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive) — language, callbacks, signals, and scene instancing.
 - [Godot tips](#4-tips) — editor workflow and quick reminders.
 - [Project structure](#3-project-structure) — organizing scenes and files.
 
@@ -212,7 +212,7 @@ Which direction do you want, 3D or faked-height 2D? Once you choose, we can buil
 <a id="3-project-structure"></a>
 ## 3. Project Structure
 
-Companion to [gameflow](020_scripting-and-architecture.md#6-gameflow) and [resources/plugins](020_scripting-and-architecture.md#7-resources). This explains how to organize a Godot project so it stays manageable as it grows; this note is the source of truth for the recommended folder layout.
+Companion to [gameflow](020_scripting-and-architecture.md#2-gameflow) and [resources/plugins](020_scripting-and-architecture.md#3-resources). This explains how to organize a Godot project so it stays manageable as it grows; this note is the source of truth for the recommended folder layout.
 
 Last reviewed: 2026-12-01 (Godot 4.4 UID behavior and Blender importer guidance checked against official documentation).
 
@@ -304,7 +304,7 @@ res://                       # Project root. Maps to the folder that holds proje
   components/                # Small reusable nodes you attach to many things: HealthComponent,
                              # Hitbox, Hurtbox, Interactable. This is composition (building
                              # behavior by adding child nodes) instead of deep inheritance.
-                             # See the [composition section of the scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive).
+                             # See the [composition section of the scripting deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive).
 
   resources/                 # Custom Resource scripts (extends Resource) and the .tres data
                              # files made from them: item stats, enemy definitions, dialogue.
@@ -483,7 +483,7 @@ In Godot, a **scene** is a reusable tree of nodes saved to a file. Think of it a
 
 ### 3.7. Autoloads: global scripts
 
-Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See [gameflow](020_scripting-and-architecture.md#6-gameflow) for a recommended set.
+Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See [gameflow](020_scripting-and-architecture.md#2-gameflow) for a recommended set.
 
 Keep autoloads in `res://autoload/` so you can see at a glance what is global.
 
@@ -565,9 +565,9 @@ For large editable source files, use Git LFS:
 
 ### Related notes
 
-- [Primer](#2-primer) and [Scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — Godot concepts and GDScript explained.
-- [State machines](020_scripting-and-architecture.md#9-state-machines) — structuring behavior.
-- [Animation](040_animation.md#13-animation), [Camera](030_gameplay-and-ai.md#11-camera), [UI](060_ui-and-audio.md#17-ui), [Save/load/export](070_data-and-delivery.md#19-saving-and-exporting), [AI](030_gameplay-and-ai.md#10-ai), and [Game flow](020_scripting-and-architecture.md#6-gameflow) — focused topic guides.
+- [Primer](#2-primer) and [Scripting deep dive](020_scripting-and-architecture.md#4-scripting-deep-dive) — Godot concepts and GDScript explained.
+- [State machines](020_scripting-and-architecture.md#5-state-machines) — structuring behavior.
+- [Animation](040_animation.md#1-animation), [Camera](030_gameplay-and-ai.md#2-camera), [UI](060_ui-and-audio.md#1-ui), [Save/load/export](070_data-and-delivery.md#1-saving-and-exporting), [AI](030_gameplay-and-ai.md#1-ai), and [Game flow](020_scripting-and-architecture.md#2-gameflow) — focused topic guides.
 
 Short, practical habits. Longer explanations live in those topic notes.
 
@@ -611,16 +611,16 @@ Short, practical habits. Longer explanations live in those topic notes.
 
 ### Scripting habits
 
-- **Use types** (`var speed: float`, `var dir := Vector3.ZERO`) for better editor hints and earlier type-error feedback. See [GDScript types](020_scripting-and-architecture.md#81-gdscript-fundamentals).
+- **Use types** (`var speed: float`, `var dir := Vector3.ZERO`) for better editor hints and earlier type-error feedback. See [GDScript types](020_scripting-and-architecture.md#41-gdscript-fundamentals).
 - **Use `print()` freely while learning**, and `print_debug()` for the file and line. Remove noise later.
 - **`push_warning()` and `push_error()`** show up in the debugger with stack traces, better than plain print for real problems.
 - **`assert(condition, "message")`** documents assumptions; it triggers in debug builds only.
 - **Never hard-code input keys.** Use Input Map actions.
-- **Put collision-based movement in `_physics_process`, visuals in `_process`.** See the [callback overview](020_scripting-and-architecture.md#83-the-full-callback-set).
-- **Multiply per-second changes by `delta`** (speed, rotation, timers) so they do not depend on frame rate. See [frame-time math](020_scripting-and-architecture.md#87-math-you-will-use-constantly).
+- **Put collision-based movement in `_physics_process`, visuals in `_process`.** See the [callback overview](020_scripting-and-architecture.md#43-the-full-callback-set).
+- **Multiply per-second changes by `delta`** (speed, rotation, timers) so they do not depend on frame rate. See [frame-time math](020_scripting-and-architecture.md#47-math-you-will-use-constantly).
 - **Prefer signals over polling.** Don't check every frame if something can announce when it changes.
-- **Expose tuning values with `@export`** to edit them in the Inspector; see [annotations](020_scripting-and-architecture.md#82-annotations-the-keywords).
-- **Use `class_name`** when a script should have a globally recognized type; see [class names](020_scripting-and-architecture.md#81-gdscript-fundamentals).
+- **Expose tuning values with `@export`** to edit them in the Inspector; see [annotations](020_scripting-and-architecture.md#42-annotations-the-keywords).
+- **Use `class_name`** when a script should have a globally recognized type; see [class names](020_scripting-and-architecture.md#41-gdscript-fundamentals).
 
 ### Live tweaking
 
@@ -664,7 +664,7 @@ res://
 
 ### Performance reminders
 
-- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See the [node-reference guide](020_scripting-and-architecture.md#84-finding-and-referencing-nodes-safely).
+- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See the [node-reference guide](020_scripting-and-architecture.md#44-finding-and-referencing-nodes-safely).
 - Turn off processing on nodes that do not need it: `set_process(false)` stops per-frame `_process` callbacks.
 - Use **`MultiMeshInstance3D`** (or `MultiMeshInstance2D` in 2D) for thousands of identical objects, such as grass or repeated effects.
 - Reuse (pool) frequently spawned objects instead of instancing and freeing every time.

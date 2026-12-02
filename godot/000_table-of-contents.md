@@ -20,28 +20,28 @@
   - [4. Tips](010_foundations.md#4-tips)
 
 - **[Scripting and Architecture](020_scripting-and-architecture.md)**
-  - [5. Coroutines and Tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening)
-  - [6. Gameflow](020_scripting-and-architecture.md#6-gameflow)
-  - [7. Resources](020_scripting-and-architecture.md#7-resources)
-  - [8. Scripting Deep Dive](020_scripting-and-architecture.md#8-scripting-deep-dive)
-  - [9. State Machines](020_scripting-and-architecture.md#9-state-machines)
+  - [1. Coroutines and Tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening)
+  - [2. Gameflow](020_scripting-and-architecture.md#2-gameflow)
+  - [3. Resources](020_scripting-and-architecture.md#3-resources)
+  - [4. Scripting Deep Dive](020_scripting-and-architecture.md#4-scripting-deep-dive)
+  - [5. State Machines](020_scripting-and-architecture.md#5-state-machines)
 
 - **[Gameplay and AI](030_gameplay-and-ai.md)**
-  - [10. AI](030_gameplay-and-ai.md#10-ai)
-  - [11. Camera](030_gameplay-and-ai.md#11-camera)
-  - [12. Raycasting](030_gameplay-and-ai.md#12-raycasting)
+  - [1. AI](030_gameplay-and-ai.md#1-ai)
+  - [2. Camera](030_gameplay-and-ai.md#2-camera)
+  - [3. Raycasting](030_gameplay-and-ai.md#3-raycasting)
 
 - **[Animation](040_animation.md)**
-  - [13. Animation](040_animation.md#13-animation)
-  - [14. Procedural Animation](040_animation.md#14-procedural-animation)
+  - [1. Animation](040_animation.md#1-animation)
+  - [2. Procedural Animation](040_animation.md#2-procedural-animation)
 
 - **[Rendering and World](050_rendering-and-world.md)**
-  - [15. Terrain](050_rendering-and-world.md#15-terrain)
-  - [16. Visual Effects](050_rendering-and-world.md#16-visual-effects)
+  - [1. Terrain](050_rendering-and-world.md#1-terrain)
+  - [2. Visual Effects](050_rendering-and-world.md#2-visual-effects)
 
 - **[UI and Audio](060_ui-and-audio.md)**
-  - [17. UI](060_ui-and-audio.md#17-ui)
-  - [18. Audio](060_ui-and-audio.md#18-audio)
+  - [1. UI](060_ui-and-audio.md#1-ui)
+  - [2. Audio](060_ui-and-audio.md#2-audio)
 
 - **[Data and Delivery](070_data-and-delivery.md)**
-  - [19. Saving and Exporting](070_data-and-delivery.md#19-saving-and-exporting)
+  - [1. Saving and Exporting](070_data-and-delivery.md#1-saving-and-exporting)
