@@ -15,31 +15,31 @@ Written for Godot 4.x · Last reviewed: 2026-12-01
 
 Start with the primer, then learn GDScript and project organization. Add focused systems as needed; gameflow and save/export help turn systems into a shippable game.
 
-1. [Primer](#8-primer)
-2. [Scripting deep dive](020_scripting-and-architecture.md#14-scripting-deep-dive)
-3. [Project structure](#10-project-structure)
-4. [Tips](#17-tips)
-5. [State machines](020_scripting-and-architecture.md#15-state-machines)
-6. [Animation](040_animation.md#3-animation) and [coroutines/tweening](020_scripting-and-architecture.md#6-coroutines-and-tweening)
-7. [UI](060_ui-and-audio.md#18-ui), [audio](060_ui-and-audio.md#4-audio), and [camera](030_gameplay-and-ai.md#5-camera)
-8. [Raycasting](030_gameplay-and-ai.md#11-raycasting), [AI](030_gameplay-and-ai.md#2-ai), and [procedural animation](040_animation.md#9-procedural-animation)
-9. [VFX](050_rendering-and-world.md#19-visual-effects), [terrain](050_rendering-and-world.md#16-terrain), and [resources](020_scripting-and-architecture.md#12-resources)
-10. [Gameflow](020_scripting-and-architecture.md#7-gameflow) and [save/load/export](070_data-and-delivery.md#13-saving-and-exporting)
+1. [Primer](#2-primer)
+2. [Scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive)
+3. [Project structure](#3-project-structure)
+4. [Tips](#4-tips)
+5. [State machines](020_scripting-and-architecture.md#9-state-machines)
+6. [Animation](040_animation.md#13-animation) and [coroutines/tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening)
+7. [UI](060_ui-and-audio.md#17-ui), [audio](060_ui-and-audio.md#18-audio), and [camera](030_gameplay-and-ai.md#11-camera)
+8. [Raycasting](030_gameplay-and-ai.md#12-raycasting), [AI](030_gameplay-and-ai.md#10-ai), and [procedural animation](040_animation.md#14-procedural-animation)
+9. [VFX](050_rendering-and-world.md#16-visual-effects), [terrain](050_rendering-and-world.md#15-terrain), and [resources](020_scripting-and-architecture.md#7-resources)
+10. [Gameflow](020_scripting-and-architecture.md#6-gameflow) and [save/load/export](070_data-and-delivery.md#19-saving-and-exporting)
 
 ---
 
-<a id="8-primer"></a>
-## 8. Primer
+<a id="2-primer"></a>
+## 2. Primer
 
 ### Related notes
 
-- [GDScript deep dive](020_scripting-and-architecture.md#14-scripting-deep-dive) — language, callbacks, signals, and scene instancing.
-- [Godot tips](#17-tips) — editor workflow and quick reminders.
-- [Project structure](#10-project-structure) — organizing scenes and files.
+- [GDScript deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — language, callbacks, signals, and scene instancing.
+- [Godot tips](#4-tips) — editor workflow and quick reminders.
+- [Project structure](#3-project-structure) — organizing scenes and files.
 
 I'm assuming Godot 4.x. Everything below is stable across the 4.x versions.
 
-### 1. The core mental model: Nodes, Scenes, the SceneTree
+### 2.1. The core mental model: Nodes, Scenes, the SceneTree
 
 Almost everything in Godot follows from three ideas.
 
@@ -51,12 +51,12 @@ Children inherit their parent's transform (position, rotation and scale), so mov
 
 Godot has no built-in gameplay framework: no GameMode, PlayerController or Pawn. You build that structure yourself from nodes.
 
-### 2. The editor
+### 2.2. The editor
 
 - **Scene dock (top-left):** the node tree of the scene you're editing.
 - **FileSystem dock (bottom-left):** your project folder. Paths start with `res://`, meaning the project root.
 - **Inspector (right):** properties of the selected node.
-- **Node dock (tab next to Inspector):** the selected node's signals and groups (both explained in section 5).
+- **Node dock (tab next to Inspector):** the selected node's signals and groups (both explained in subsection 2.5).
 - **Center workspace:** switchable between 2D, 3D and Script views. The script editor is built in.
 - **Bottom panel:** Output (your `print()` logs), Debugger (errors, profiler), Animation, and so on.
 
@@ -64,18 +64,18 @@ Godot has no built-in gameplay framework: no GameMode, PlayerController or Pawn.
 
 While the game runs, the Scene dock gains a **Remote** tab showing the live SceneTree. You can inspect and edit running nodes there.
 
-### 3. What's on disk
+### 2.3. What's on disk
 
 - **`project.godot`:** project settings, in plain text.
 - **`.tscn`:** scenes, in plain text.
 - **`.gd`:** GDScript files.
-- **`.tres`:** resources (see section 6), in plain text.
+- **`.tres`:** resources (see subsection 2.6), in plain text.
 - **`.godot/`:** the engine's cache of imported assets. It is regenerated automatically, so it is the main folder to put in `.gitignore`.
 - **`*.import`:** files that appear next to assets (a PNG, a GLB) and store their import settings. Commit these.
 
 Since nearly everything is text, Git works well: diffs are readable, and you don't need the binary-asset locking you would in Unreal.
 
-### 4. Scripting
+### 2.4. Scripting
 
 GDScript is Godot's Python-like language. A script is a class that extends a node type, and you attach it to a node to give that node custom behavior. One node can hold one script.
 
@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 
 **Typing** is optional (`var x: float`, or `var x := 5.0` to infer it). Use it, because it gives you autocomplete, earlier errors and faster code.
 
-### 5. How nodes talk to each other
+### 2.5. How nodes talk to each other
 
 The rule of thumb is "call down, signal up."
 
@@ -128,7 +128,7 @@ player.died.connect(_on_player_died)   # elsewhere: subscribe
 - **Groups:** tags on nodes (e.g. "enemies"). You can fetch or call everything in a group through the tree.
 - **Autoloads:** scripts or scenes registered in Project Settings that the engine loads at startup and keeps alive across scene changes. They are accessible globally by name, which makes them Godot's singleton. Use them for things like game state or an audio manager.
 
-### 6. Resources
+### 2.6. Resources
 
 A **Resource** is a data object, as opposed to a node, which is a behavior object. Meshes, textures, collision shapes, materials and audio are all resources, and nodes reference them. A `MeshInstance3D` node, for example, displays a `Mesh` resource.
 
@@ -136,7 +136,7 @@ Resources are shared by reference: if two nodes use the same material, editing i
 
 You can define your own resource types (`extends Resource`) for things like item stats, similar to Unreal's Data Assets.
 
-### 7. Input
+### 2.7. Input
 
 In **Project Settings → Input Map** you define named **actions** ("jump", "move_left") and bind keys or gamepad buttons to them. Code only refers to action names:
 
@@ -148,7 +148,7 @@ Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 There are two styles. Polling (`Input.…` inside `_physics_process`) suits continuous input such as movement. Events (`_unhandled_input`) suit one-off presses.
 
-### 8. Physics
+### 2.8. Physics
 
 Physics objects are nodes, with 2D and 3D versions of each:
 
@@ -161,14 +161,14 @@ A body has no shape on its own. It needs a **CollisionShape** child node that ho
 
 **Layers and masks:** each body has a *layer* (what I am) and a *mask* (what I want to detect). A can detect B when A's mask includes one of B's layers; configure reciprocal masks if both sides need to detect each other.
 
-### 9. Coordinates
+### 2.9. Coordinates
 
 - **3D:** Y is up, units are meters, and "forward" is **-Z**. Unreal uses Z up and X forward, so this will trip you up at first.
 - **2D:** units are pixels, the origin is top-left, and **Y points down**.
 
 2D and 3D are separate engines with separate node families (`Node2D` and `Node3D` descendants). You pick one per game world.
 
-### 10. A decision for your controller: 2D or 3D?
+### 2.10. A decision for your controller: 2D or 3D?
 
 "Top-down inclined with jumping" can be built two ways:
 
@@ -209,24 +209,24 @@ Which direction do you want, 3D or faked-height 2D? Once you choose, we can buil
 
 ---
 
-<a id="10-project-structure"></a>
-## 10. Project Structure
+<a id="3-project-structure"></a>
+## 3. Project Structure
 
-Companion to [gameflow](020_scripting-and-architecture.md#7-gameflow) and [resources/plugins](020_scripting-and-architecture.md#12-resources). This explains how to organize a Godot project so it stays manageable as it grows; this note is the source of truth for the recommended folder layout.
+Companion to [gameflow](020_scripting-and-architecture.md#6-gameflow) and [resources/plugins](020_scripting-and-architecture.md#7-resources). This explains how to organize a Godot project so it stays manageable as it grows; this note is the source of truth for the recommended folder layout.
 
 Last reviewed: 2026-12-01 (Godot 4.4 UID behavior and Blender importer guidance checked against official documentation).
 
 ---
 
-### 1. Why structure matters
+### 3.1. Why structure matters
 
 Godot does not force a folder layout. Unreal gives you a `Content` folder with conventions; Godot gives you an empty `res://` and lets you do anything. That freedom is why projects turn messy by month three. A layout decided early costs nothing; reorganizing 400 files later costs a weekend.
 
-**`res://`** is the project root as seen by Godot. Every resource path starts with it (e.g. `res://player/player.tscn`). It maps to the folder containing `project.godot`. Anything *outside* that folder does not exist for Godot (this matters for section 4, raw assets).
+**`res://`** is the project root as seen by Godot. Every resource path starts with it (e.g. `res://player/player.tscn`). It maps to the folder containing `project.godot`. Anything *outside* that folder does not exist for Godot (this matters for subsubsection 3.3.4, raw assets).
 
 ---
 
-### 2. The big decision: organize by type or by feature
+### 3.2. The big decision: organize by type or by feature
 
 **By type** (all scripts together, all scenes together):
 ```
@@ -260,7 +260,7 @@ Source: [Godot 4.4 docs, Project organization](https://docs.godotengine.org/en/4
 
 ---
 
-### 3. A suggested layout (every line explained)
+### 3.3. A suggested layout (every line explained)
 
 Read the comments top to bottom. Each one says **what goes there**, **why it has its own folder**, and sometimes **what does NOT go there**.
 
@@ -304,7 +304,7 @@ res://                       # Project root. Maps to the folder that holds proje
   components/                # Small reusable nodes you attach to many things: HealthComponent,
                              # Hitbox, Hurtbox, Interactable. This is composition (building
                              # behavior by adding child nodes) instead of deep inheritance.
-                             # See the [composition section of the scripting deep dive](020_scripting-and-architecture.md#14-scripting-deep-dive).
+                             # See the [composition section of the scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive).
 
   resources/                 # Custom Resource scripts (extends Resource) and the .tres data
                              # files made from them: item stats, enemy definitions, dialogue.
@@ -331,7 +331,7 @@ res://                       # Project root. Maps to the folder that holds proje
   tests/                     # Test scenes/scripts (e.g. GUT or GdUnit4 tests). Kept apart so
                              # you can exclude it from exports.
 
-  _source/                   # OPTIONAL, see section 4: raw authoring files (.psd, .blend, .kra)
+  _source/                   # OPTIONAL, see subsubsection 3.3.4: raw authoring files (.psd, .blend, .kra)
     .gdignore                # inside the project but hidden from Godot. Empty file; tells Godot
                              # to skip this folder entirely.
 ```
@@ -345,7 +345,7 @@ Notes:
 
 ---
 
-### 4. Where do raw (source) asset files go?
+### 3.4. Where do raw (source) asset files go?
 
 **Raw asset** (also called *source* or *authoring* file) = the file you edit in an art tool: `.psd` (Photoshop), `.kra` (Krita), `.aseprite` (Aseprite), `.blend` (Blender), `.fbx` as exported from a DCC tool, `.wav` project sessions, `.xcf` (GIMP). **Game-ready asset** = the exported file Godot actually uses: `.png`, `.glb`, `.ogg`.
 
@@ -441,12 +441,12 @@ If teammates or build machines may lack Blender, export `.glb` from Blender and 
 1. **Commit the game-ready export too** (`.glb`, `.png`), not only the source. A fresh checkout should open and run without anyone re-exporting.
 2. **Large binary files and Git:** `.psd`, `.blend`, and `.wav` sessions are big and cannot be merged. Use **Git LFS** (Large File Storage: Git stores a small pointer and the real file lives on a separate server) for them, and set it up *before* the first commit of those files. Check your hosting plan's LFS quota first.
 3. **Name sources to match the export:** `player.blend` exports to `player.glb`. You will thank yourself in a year.
-4. **Use `snake_case` and lowercase for source files too** (see section 5).
+4. **Use `snake_case` and lowercase for source files too** (see subsection 3.5).
 5. **Third-party packs you downloaded** (Kenney, itch.io, asset store) go in `addons/` or the consuming feature's folder as game-ready files. Keep the original zip outside the project, with its license text. Record the license in your vault.
 
 ---
 
-### 5. Naming conventions
+### 3.5. Naming conventions
 
 Godot's official style guide:
 
@@ -470,7 +470,7 @@ The one exception from the docs: C# scripts are named after their class in Pasca
 
 ---
 
-### 6. Scenes as the unit of organization
+### 3.6. Scenes as the unit of organization
 
 In Godot, a **scene** is a reusable tree of nodes saved to a file. Think of it as Unreal's Blueprint class, but lighter. Rules of thumb:
 
@@ -481,21 +481,21 @@ In Godot, a **scene** is a reusable tree of nodes saved to a file. Think of it a
 
 ---
 
-### 7. Autoloads: global scripts
+### 3.7. Autoloads: global scripts
 
-Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See [gameflow](020_scripting-and-architecture.md#7-gameflow) for a recommended set.
+Project Settings -> Globals (Autoload) registers a script or scene that loads at startup and lives forever, accessible by name from anywhere. Good for: game state, event bus, audio manager, save system. Bad for: anything that belongs to one level or one character. See [gameflow](020_scripting-and-architecture.md#6-gameflow) for a recommended set.
 
 Keep autoloads in `res://autoload/` so you can see at a glance what is global.
 
 ---
 
-### 8. Resources and data
+### 3.8. Resources and data
 
 A **Resource** is a data object that can be saved to a file (`.tres` text format or `.res` binary). Examples: weapon stats, enemy configuration, dialogue, a material. Multiple scenes can share one Resource. This is different from a **Node**, which lives in the SceneTree and can process per frame. Put custom Resource scripts and their data in `resources/`.
 
 ---
 
-### 9. Things Godot creates that you should know about
+### 3.9. Things Godot creates that you should know about
 
 | Item | What it is | Commit to Git? |
 |---|---|---|
@@ -524,50 +524,50 @@ For large editable source files, use Git LFS:
 
 ---
 
-### 10. Moving and renaming files safely
+### 3.10. Moving and renaming files safely
 
 - **Inside the Godot editor:** use the FileSystem dock to move/rename. Godot updates references.
 - **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts and shaders on Godot 4.4+, move the `.uid` sidecar file together with its `.gd` or `.gdshader` file. Moving the source without its sidecar outside the editor can break UID references. After moving files outside the editor, reopen the project and let Godot scan; check the Output panel for broken resource paths and repair any references that did not update. Prefer the FileSystem dock whenever possible.
 
 ---
 
-### 11. Common mistakes
+### 3.11. Common mistakes
 
 1. **Organizing by type and never revisiting.** Switch to feature folders early.
-2. **Mixed-case filenames** causing export-only bugs (see section 5).
+2. **Mixed-case filenames** causing export-only bugs (see subsection 3.5).
 3. **Moving files in Finder (macOS) or Explorer (Windows)** without reopening the project and checking references.
 4. **One giant scene** with everything in it. Split into scenes you can run alone.
 5. **Putting game code in `addons/`.**
 6. **Committing `.godot/`**, which bloats the repo and creates merge conflicts.
 7. **Too many autoloads.** Each one is a hidden dependency for everything.
 8. **Deep nesting.** More than 3-4 folder levels usually means over-organizing.
-9. **Dumping `.psd`/`.blend` files into `res://` unprotected.** They slow imports, inflate exports, and clutter the dock. Use section 4.
+9. **Dumping `.psd`/`.blend` files into `res://` unprotected.** They slow imports, inflate exports, and clutter the dock. Use subsubsection 3.3.4.
 10. **Committing big binaries without Git LFS**, which permanently bloats the repository history.
 11. **Creating folders "just in case".** Empty structure is noise.
 
 ---
 
-### 12. Checklist for a new project
+### 3.12. Checklist for a new project
 
-- [ ] Decide where raw sources live (section 4) **before** the first art file is added.
-- [ ] Create the folder skeleton from section 3 (only the folders you need now).
-- [ ] Add the `.gitignore` from section 9 before the first commit.
+- [ ] Decide where raw sources live (subsubsection 3.3.4) **before** the first art file is added.
+- [ ] Create the folder skeleton from subsection 3.3 (only the folders you need now).
+- [ ] Add the `.gitignore` from subsection 3.9 before the first commit.
 - [ ] Set up Git LFS for `.psd`/`.blend`/audio sessions if you will commit them.
-- [ ] Decide naming conventions (section 5) and stick to them.
+- [ ] Decide naming conventions (subsection 3.5) and stick to them.
 - [ ] Put reusable pieces in `components/`.
 - [ ] Register only essential autoloads.
 - [ ] Write the folder layout in your README so future-you remembers.
 
 ---
 
-<a id="17-tips"></a>
-## 17. Tips
+<a id="4-tips"></a>
+## 4. Tips
 
 ### Related notes
 
-- [Primer](#8-primer) and [Scripting deep dive](020_scripting-and-architecture.md#14-scripting-deep-dive) — Godot concepts and GDScript explained.
-- [State machines](020_scripting-and-architecture.md#15-state-machines) — structuring behavior.
-- [Animation](040_animation.md#3-animation), [Camera](030_gameplay-and-ai.md#5-camera), [UI](060_ui-and-audio.md#18-ui), [Save/load/export](070_data-and-delivery.md#13-saving-and-exporting), [AI](030_gameplay-and-ai.md#2-ai), and [Game flow](020_scripting-and-architecture.md#7-gameflow) — focused topic guides.
+- [Primer](#2-primer) and [Scripting deep dive](020_scripting-and-architecture.md#8-scripting-deep-dive) — Godot concepts and GDScript explained.
+- [State machines](020_scripting-and-architecture.md#9-state-machines) — structuring behavior.
+- [Animation](040_animation.md#13-animation), [Camera](030_gameplay-and-ai.md#11-camera), [UI](060_ui-and-audio.md#17-ui), [Save/load/export](070_data-and-delivery.md#19-saving-and-exporting), [AI](030_gameplay-and-ai.md#10-ai), and [Game flow](020_scripting-and-architecture.md#6-gameflow) — focused topic guides.
 
 Short, practical habits. Longer explanations live in those topic notes.
 
@@ -611,16 +611,16 @@ Short, practical habits. Longer explanations live in those topic notes.
 
 ### Scripting habits
 
-- **Use types** (`var speed: float`, `var dir := Vector3.ZERO`) for better editor hints and earlier type-error feedback. See [GDScript types](020_scripting-and-architecture.md#1-gdscript-fundamentals).
+- **Use types** (`var speed: float`, `var dir := Vector3.ZERO`) for better editor hints and earlier type-error feedback. See [GDScript types](020_scripting-and-architecture.md#81-gdscript-fundamentals).
 - **Use `print()` freely while learning**, and `print_debug()` for the file and line. Remove noise later.
 - **`push_warning()` and `push_error()`** show up in the debugger with stack traces, better than plain print for real problems.
 - **`assert(condition, "message")`** documents assumptions; it triggers in debug builds only.
 - **Never hard-code input keys.** Use Input Map actions.
-- **Put collision-based movement in `_physics_process`, visuals in `_process`.** See the [callback overview](020_scripting-and-architecture.md#3-the-full-callback-set).
-- **Multiply per-second changes by `delta`** (speed, rotation, timers) so they do not depend on frame rate. See [frame-time math](020_scripting-and-architecture.md#7-math-you-will-use-constantly).
+- **Put collision-based movement in `_physics_process`, visuals in `_process`.** See the [callback overview](020_scripting-and-architecture.md#83-the-full-callback-set).
+- **Multiply per-second changes by `delta`** (speed, rotation, timers) so they do not depend on frame rate. See [frame-time math](020_scripting-and-architecture.md#87-math-you-will-use-constantly).
 - **Prefer signals over polling.** Don't check every frame if something can announce when it changes.
-- **Expose tuning values with `@export`** to edit them in the Inspector; see [annotations](020_scripting-and-architecture.md#2-annotations-the-keywords).
-- **Use `class_name`** when a script should have a globally recognized type; see [class names](020_scripting-and-architecture.md#1-gdscript-fundamentals).
+- **Expose tuning values with `@export`** to edit them in the Inspector; see [annotations](020_scripting-and-architecture.md#82-annotations-the-keywords).
+- **Use `class_name`** when a script should have a globally recognized type; see [class names](020_scripting-and-architecture.md#81-gdscript-fundamentals).
 
 ### Live tweaking
 
@@ -664,7 +664,7 @@ res://
 
 ### Performance reminders
 
-- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See the [node-reference guide](020_scripting-and-architecture.md#4-finding-and-referencing-nodes-safely).
+- Cache node lookups in `@onready` variables instead of calling `get_node` / `$` every frame. See [node-reference guide](020_scripting-and-architecture.md#84-finding-and-referencing-nodes-safely).
 - Turn off processing on nodes that do not need it: `set_process(false)` stops per-frame `_process` callbacks.
 - Use **`MultiMeshInstance3D`** (or `MultiMeshInstance2D` in 2D) for thousands of identical objects, such as grass or repeated effects.
 - Reuse (pool) frequently spawned objects instead of instancing and freeing every time.
@@ -693,4 +693,3 @@ res://
 - **Start with the smallest working version**, then add one feature at a time. Get the character moving and jumping before building the world around it.
 
 ---
-
