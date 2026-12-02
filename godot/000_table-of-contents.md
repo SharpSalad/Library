@@ -5,6 +5,7 @@
 - [Table of Contents](000_table-of-contents.md)
 - [Foundations](010_foundations.md)
 - [Scripting and Architecture](020_scripting-and-architecture.md)
+- [Resources and Links](025_resources-links.md)
 - [Gameplay and AI](030_gameplay-and-ai.md)
 - [Animation](040_animation.md)
 - [Rendering and World](050_rendering-and-world.md)
@@ -20,11 +21,11 @@
   - [4. Tips](010_foundations.md#4-tips)
 
 - **[Scripting and Architecture](020_scripting-and-architecture.md)**
+  - [Resources and Links](025_resources-links.md)
   - [1. Coroutines and Tweening](020_scripting-and-architecture.md#1-coroutines-and-tweening)
   - [2. Gameflow](020_scripting-and-architecture.md#2-gameflow)
-  - [3. Resources](020_scripting-and-architecture.md#3-resources)
-  - [4. Scripting Deep Dive](020_scripting-and-architecture.md#4-scripting-deep-dive)
-  - [5. State Machines](020_scripting-and-architecture.md#5-state-machines)
+  - [3. Scripting Deep Dive](020_scripting-and-architecture.md#3-scripting-deep-dive)
+  - [4. State Machines](020_scripting-and-architecture.md#4-state-machines)
 
 - **[Gameplay and AI](030_gameplay-and-ai.md)**
   - [1. AI](030_gameplay-and-ai.md#1-ai)
