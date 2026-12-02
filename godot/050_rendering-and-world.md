@@ -2,18 +2,18 @@
 
 **Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-<a id="16-terrain"></a>
-## 16. Terrain
+<a id="15-terrain"></a>
+## 15. Terrain
 
-Companion to [project structure](010_foundations.md#10-project-structure) and [raycasting](030_gameplay-and-ai.md#11-raycasting). Godot has **no built-in terrain sculpting/editor workflow** like Unreal's Landscape; it does provide terrain-related building blocks such as `HeightMapShape3D`. Choose an approach depending on your game. Shortcuts are macOS first, then Windows/Linux.
+Companion to [project structure](010_foundations.md#3-project-structure) and [raycasting](030_gameplay-and-ai.md#12-raycasting). Godot has **no built-in terrain sculpting/editor workflow** like Unreal's Landscape; it does provide terrain-related building blocks such as `HeightMapShape3D`. Choose an approach depending on your game. Shortcuts are macOS first, then Windows/Linux.
 
 Last reviewed: 2026-12-01 (Terrain3D Asset Library listing checked; addon compatibility changes by release).
 
-Related notes: [project structure](010_foundations.md#10-project-structure), [raycasting](030_gameplay-and-ai.md#11-raycasting), and [AI/navigation](030_gameplay-and-ai.md#2-ai).
+Related notes: [project structure](010_foundations.md#3-project-structure), [raycasting](030_gameplay-and-ai.md#12-raycasting), and [AI/navigation](030_gameplay-and-ai.md#10-ai).
 
 ---
 
-### 1. First question: what kind of terrain?
+### 15.1. First question: what kind of terrain?
 
 | Your game | Best approach |
 |---|---|
@@ -28,7 +28,7 @@ For a tilted top-down game with modest levels, the first option is usually the b
 
 ---
 
-### 2. Heightmap basics (how most terrain works)
+### 15.2. Heightmap basics (how most terrain works)
 
 A **heightmap** is a grayscale image where each pixel's brightness is the ground height at that spot: black = low, white = high. The terrain mesh is a grid of vertices, each pushed up by the matching pixel.
 
@@ -39,7 +39,7 @@ Godot ships `HeightMapShape3D` for collision from a height array, but nothing to
 
 ---
 
-### 3. Addons worth knowing
+### 15.3. Addons worth knowing
 
 Verify current status and Godot version support in the **AssetLib** (top of the editor) or on GitHub before committing to one; addons move fast.
 
@@ -51,7 +51,7 @@ Verify current status and Godot version support in the **AssetLib** (top of the 
 
 ---
 
-### 4. Procedural terrain from noise
+### 15.4. Procedural terrain from noise
 
 `FastNoiseLite` is a built-in resource that generates smooth pseudo-random values; sampling it at (x, z) gives a height.
 
@@ -101,7 +101,7 @@ This simple version has no chunking; for large worlds, split it into chunks and 
 
 ---
 
-### 5. Modeled terrain from Blender
+### 15.5. Modeled terrain from Blender
 
 1. Model or sculpt in Blender, export as `.glb` (Godot's preferred format).
 2. In Godot, double-click the `.glb` to open **Advanced Import Settings**.
@@ -112,7 +112,7 @@ Good for hand-crafted levels. You get full artistic control, caves and overhangs
 
 ---
 
-### 6. Texturing terrain
+### 15.6. Texturing terrain
 
 A single huge texture looks blurry up close. Terrain tools use **splat maps**: several tiling textures (grass, rock, sand) blended by a mask. Addons handle this. For DIY:
 
@@ -121,19 +121,19 @@ A single huge texture looks blurry up close. Terrain tools use **splat maps**: s
 
 ---
 
-### 7. Foliage and scatter
+### 15.7. Foliage and scatter
 
-Thousands of individual grass or tree nodes kill performance. Use **`MultiMeshInstance3D`**: one mesh drawn many times with per-instance transforms in a single draw call. Addons like Terrain3D include instancers; for DIY, fill a `MultiMesh` with transforms placed by raycasting down onto the ground (see [raycasting](030_gameplay-and-ai.md#11-raycasting)).
-
----
-
-### 8. Navigation on terrain
-
-AI (see [AI](030_gameplay-and-ai.md#2-ai)) needs a `NavigationRegion3D` with a navigation mesh baked from your terrain geometry. Bake after the terrain is final; for procedural terrain, bake at runtime with `NavigationServer3D` or the region's `bake_navigation_mesh()`.
+Thousands of individual grass or tree nodes kill performance. Use **`MultiMeshInstance3D`**: one mesh drawn many times with per-instance transforms in a single draw call. Addons like Terrain3D include instancers; for DIY, fill a `MultiMesh` with transforms placed by raycasting down onto the ground (see [raycasting](030_gameplay-and-ai.md#12-raycasting)).
 
 ---
 
-### 9. Limits and performance trade-offs
+### 15.8. Navigation on terrain
+
+AI (see [AI](030_gameplay-and-ai.md#10-ai)) needs a `NavigationRegion3D` with a navigation mesh baked from your terrain geometry. Bake after the terrain is final; for procedural terrain, bake at runtime with `NavigationServer3D` or the region's `bake_navigation_mesh()`.
+
+---
+
+### 15.9. Limits and performance trade-offs
 
 Terrain is not free just because the surface is represented by a heightmap. A heightmap stores only one elevation for each horizontal coordinate, so it cannot represent caves or overhangs. Voxel terrain can represent those shapes but has more complex generation, collision, and memory costs. A hand-authored mesh is predictable and efficient for a small fixed level, but less convenient to sculpt or stream.
 
@@ -146,13 +146,13 @@ Terrain3D's Asset Library listing documents clipmap rendering, up to 10 LOD leve
 
 ---
 
-### 10. 2D terrain
+### 15.10. 2D terrain
 
 Use **`TileMapLayer`** with a `TileSet`: paint tiles in the editor. **Terrains** in the TileSet (autotiling) pick the correct edge and corner tiles automatically. Add physics layers to tiles for collision. For caves or destructible 2D, edit tiles at runtime with `set_cell()`.
 
 ---
 
-### 11. Common mistakes
+### 15.11. Common mistakes
 
 1. **Expecting a built-in terrain tool.** There isn't one.
 2. **Choosing heightmaps for caves.** Heightmaps cannot do overhangs.
@@ -165,22 +165,22 @@ Use **`TileMapLayer`** with a `TileSet`: paint tiles in the editor. **Terrains**
 
 ---
 
-### 12. Recommendation for you
+### 15.12. Recommendation for you
 
 For a tilted top-down game: start with modeled or simple mesh levels plus collision. Only reach for Terrain3D if you need sculpted open landscapes, and Voxel Tools only if you need digging.
 
 ---
 
-<a id="19-visual-effects"></a>
-## 19. Visual Effects
+<a id="16-visual-effects"></a>
+## 16. Visual Effects
 
 Companion to the primer section. Covers particles, shaders, lights, post-processing and common effect recipes. Unreal equivalents: Niagara/Cascade, Materials, Post Process Volume. Shortcuts are macOS first, then Windows/Linux.
 
-Related notes: [coroutines and tweening](020_scripting-and-architecture.md#6-coroutines-and-tweening), [camera effects](030_gameplay-and-ai.md#5-camera), [audio](060_ui-and-audio.md#4-audio), and [animation](040_animation.md#3-animation).
+Related notes: [coroutines and tweening](020_scripting-and-architecture.md#5-coroutines-and-tweening), [camera effects](030_gameplay-and-ai.md#11-camera), [audio](060_ui-and-audio.md#18-audio), and [animation](040_animation.md#13-animation).
 
 ---
 
-### 1. The toolbox
+### 16.1. The toolbox
 
 | Tool | Good for |
 |---|---|
@@ -193,7 +193,7 @@ Related notes: [coroutines and tweening](020_scripting-and-architecture.md#6-cor
 
 ---
 
-### 2. Particles
+### 16.2. Particles
 
 #### GPU vs CPU
 - **`GPUParticles3D/2D`:** simulated on the graphics card. Thousands of particles cheaply, the default choice.
@@ -245,13 +245,13 @@ Particles can spawn other particles (sub-emitters) and leave ribbon **trails** (
 
 ---
 
-### 3. Shaders
+### 16.3. Shaders
 
 A **shader** is a small program run on the GPU for every vertex or pixel. Godot's shading language resembles GLSL.
 
 Create: select a mesh/sprite -> Material -> New **ShaderMaterial** -> Shader -> New Shader (choose type: Spatial for 3D, CanvasItem for 2D, Particles, Sky, Fog).
 
-A tiny CanvasItem example: flash white on hit. For tween sequencing and parameter animation, see the [canonical tweening note](020_scripting-and-architecture.md#6-coroutines-and-tweening).
+A tiny CanvasItem example: flash white on hit. For tween sequencing and parameter animation, see the [canonical tweening note](020_scripting-and-architecture.md#5-coroutines-and-tweening).
 ```glsl
 shader_type canvas_item;
 
@@ -327,7 +327,7 @@ The outline appears only on transparent pixels next to a visible texel, so the s
 
 ---
 
-### 4. Environment and post-processing
+### 16.4. Environment and post-processing
 
 Add a `WorldEnvironment` node with an **Environment** resource (or use the one on your Camera). Common toggles:
 
@@ -351,7 +351,7 @@ A `ColorRect` covering the screen on a `CanvasLayer` with a shader that reads `h
 
 ---
 
-### 5. Lighting for effects
+### 16.5. Lighting for effects
 
 - **`OmniLight3D` / `SpotLight3D`:** add a light to fire or explosions and animate its energy with a tween for a flicker.
 - **Emissive materials** (Emission enabled) glow and, with Glow on, bloom.
@@ -359,9 +359,9 @@ A `ColorRect` covering the screen on a `CanvasLayer` with a shader that reads `h
 
 ---
 
-### 6. Screen shake and hit stop (game feel)
+### 16.6. Screen shake and hit stop (game feel)
 
-**Screen shake:** add a random offset to a camera (or its pivot) that decays over time; see [camera effects](030_gameplay-and-ai.md#5-camera).
+**Screen shake:** add a random offset to a camera (or its pivot) that decays over time; see [camera effects](030_gameplay-and-ai.md#11-camera).
 
 **Hit stop (freeze frame):** briefly slow the game on a strong hit.
 ```gdscript
@@ -374,14 +374,14 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-### 7. Decals and trails
+### 16.7. Decals and trails
 
 - **`Decal` node (3D):** projects a texture onto surfaces within its box: bullet holes, scorch marks, blood. Set albedo/normal/emission textures and a lifetime.
 - **`Line2D` / `MeshInstance3D` ribbons:** weapon trails and motion streaks: keep a list of recent positions and update points each frame.
 
 ---
 
-### 8. Recipes
+### 16.8. Recipes
 
 **Hit spark:** one-shot particles, additive blend, short lifetime (0.2 s), high initial velocity, damping, scale curve shrinking to 0, bright-to-transparent color ramp.
 
@@ -397,7 +397,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-### 9. Performance
+### 16.9. Performance
 
 - Particle **overdraw** (many large transparent quads stacked) is the usual cost; keep particles small and count modest.
 - Reuse effects: pool instead of instantiating constantly in tight loops.
@@ -407,7 +407,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-### 10. Common mistakes
+### 16.10. Common mistakes
 
 1. **Particles invisible:** no Draw Pass mesh or material, or the visibility AABB is wrong.
 2. **Nothing glows:** Glow is off, or the material is not emissive, or the renderer is Compatibility.
@@ -420,7 +420,7 @@ func hit_stop(duration := 0.06, scale := 0.05) -> void:
 
 ---
 
-### 11. Suggested learning path
+### 16.11. Suggested learning path
 
 1. A one-shot hit spark with GPU particles.
 2. The white flash shader and a tween.
