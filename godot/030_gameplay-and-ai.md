@@ -1,6 +1,6 @@
 # Gameplay and AI
 
-**Index:** [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
 <a id="2-ai"></a>
 ## 2. AI
@@ -39,7 +39,7 @@ The state machine from the state machines section is the simplest and most commo
 
 ### 3. Navigation: how an agent finds a path
 
-Obstacle avoidance by hand (steering away from walls) gets complicated quickly. Godot gives you **navigation**:
+Obstacle avoidance by hand (steering away from walls) gets complicated quickly. Godot provides **navigation** tools:
 
 - **NavigationRegion3D / 2D:** marks the walkable area. It holds a **NavigationMesh** resource: a set of connected polygons describing where agents may walk.
 - **Baking:** you generate the mesh from your level geometry. Select the region and click **Bake NavigationMesh** in the toolbar. Re-bake after you change the level.
@@ -127,7 +127,7 @@ Set the area's **collision mask** to only the player's layer so it ignores every
 
 #### Line of sight with a raycast
 
-A radius sees through walls. To require a clear view, cast a ray from the enemy to the player and check what it hits first.
+An Area3D radius alone does not account for walls. To require a clear view, cast a ray from the enemy to the player and check what it hits first.
 
 ```gdscript
 func can_see(target: Node3D) -> bool:

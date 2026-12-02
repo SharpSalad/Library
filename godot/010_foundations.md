@@ -1,41 +1,8 @@
 # Godot Documentation — Reference Guide
 
-**Index:** [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
-## Table of Contents
-
-- **[Foundations](010_foundations.md)**
-  - [1. Reader Guide](010_foundations.md#1-reader-guide)
-  - [8. Primer](010_foundations.md#8-primer)
-  - [10. Project Structure](010_foundations.md#10-project-structure)
-  - [17. Tips](010_foundations.md#17-tips)
-
-- **[Scripting and Architecture](020_scripting-and-architecture.md)**
-  - [6. Coroutines and Tweening](020_scripting-and-architecture.md#6-coroutines-and-tweening)
-  - [7. Gameflow](020_scripting-and-architecture.md#7-gameflow)
-  - [12. Resources](020_scripting-and-architecture.md#12-resources)
-  - [14. Scripting Deep Dive](020_scripting-and-architecture.md#14-scripting-deep-dive)
-  - [15. State Machines](020_scripting-and-architecture.md#15-state-machines)
-
-- **[Gameplay and AI](030_gameplay-and-ai.md)**
-  - [2. AI](030_gameplay-and-ai.md#2-ai)
-  - [5. Camera](030_gameplay-and-ai.md#5-camera)
-  - [11. Raycasting](030_gameplay-and-ai.md#11-raycasting)
-
-- **[Animation](040_animation.md)**
-  - [3. Animation](040_animation.md#3-animation)
-  - [9. Procedural Animation](040_animation.md#9-procedural-animation)
-
-- **[Rendering and World](050_rendering-and-world.md)**
-  - [16. Terrain](050_rendering-and-world.md#16-terrain)
-  - [19. Visual Effects](050_rendering-and-world.md#19-visual-effects)
-
-- **[UI and Audio](060_ui-and-audio.md)**
-  - [4. Audio](060_ui-and-audio.md#4-audio)
-  - [18. UI](060_ui-and-audio.md#18-ui)
-
-- **[Data and Delivery](070_data-and-delivery.md)**
-  - [13. Saving and Exporting](070_data-and-delivery.md#13-saving-and-exporting)
+[Full table of contents and file index](000_table-of-contents.md).
 
 ---
 
@@ -103,7 +70,7 @@ While the game runs, the Scene dock gains a **Remote** tab showing the live Scen
 - **`.tscn`:** scenes, in plain text.
 - **`.gd`:** GDScript files.
 - **`.tres`:** resources (see section 6), in plain text.
-- **`.godot/`:** the engine's cache of imported assets. It is regenerated automatically, so it is the one folder to put in `.gitignore`.
+- **`.godot/`:** the engine's cache of imported assets. It is regenerated automatically, so it is the main folder to put in `.gitignore`.
 - **`*.import`:** files that appear next to assets (a PNG, a GLB) and store their import settings. Commit these.
 
 Since nearly everything is text, Git works well: diffs are readable, and you don't need the binary-asset locking you would in Unreal.
@@ -157,7 +124,7 @@ died.emit()                    # announce it
 player.died.connect(_on_player_died)   # elsewhere: subscribe
 ```
 
-  Signals keep a child scene reusable, because it never references its parent.
+- Signals keep a child scene reusable because it never references its parent.
 - **Groups:** tags on nodes (e.g. "enemies"). You can fetch or call everything in a group through the tree.
 - **Autoloads:** scripts or scenes registered in Project Settings that the engine loads at startup and keeps alive across scene changes. They are accessible globally by name, which makes them Godot's singleton. Use them for things like game state or an audio manager.
 
@@ -560,7 +527,7 @@ For large editable source files, use Git LFS:
 ### 10. Moving and renaming files safely
 
 - **Inside the Godot editor:** use the FileSystem dock to move/rename. Godot updates references.
-- **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts and shaders on Godot 4.4+, move the `.uid` sidecar file together with its `.gd` or `.gdshader` file. Moving the source without its sidecar outside the editor can break UID references. After moving files outside the editor, reopen the project and let Godot scan; check the Output panel for broken resource paths and repair any references that did not update. On macOS, move files in Finder only when necessary; on Windows, use Explorer only when necessary. Prefer Godot's FileSystem dock on either platform.
+- **Outside the editor:** if you do it in Finder, Explorer or GitHub, reopen the project and let the editor scan. Check the Output panel for broken resource paths. For scripts and shaders on Godot 4.4+, move the `.uid` sidecar file together with its `.gd` or `.gdshader` file. Moving the source without its sidecar outside the editor can break UID references. After moving files outside the editor, reopen the project and let Godot scan; check the Output panel for broken resource paths and repair any references that did not update. Prefer the FileSystem dock whenever possible.
 
 ---
 
@@ -681,7 +648,7 @@ res://
 └── autoloads/     (global scripts)
 ```
 
-- Use **`snake_case` for file and folder names**. **This matters especially for you:** macOS filesystems are usually case-insensitive, so `Player.png` and `player.png` are the same file on your Mac. Windows behaves the same. Linux and Web exports are case-sensitive, so a case mismatch works on your machine and breaks in the export.
+- Use **`snake_case` for file and folder names**. **This matters especially when developing on macOS:** macOS filesystems are usually case-insensitive, so `Player.png` and `player.png` are the same file on your Mac. Windows behaves the same. Linux and Web exports are case-sensitive, so a case mismatch works on your machine and breaks in the export.
 - Keep a scene and its script together and named the same (`player.tscn`, `player.gd`).
 - **Don't move or rename files outside the editor.** Doing it in the FileSystem dock updates references automatically; doing it in Finder or Explorer can break them.
 

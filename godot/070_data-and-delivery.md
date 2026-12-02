@@ -1,6 +1,6 @@
 # Data and Delivery
 
-**Index:** [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md)
 
 <a id="13-saving-and-exporting"></a>
 ## 13. Saving and Exporting
@@ -41,6 +41,7 @@ func load_settings() -> void:
     if cfg.load(PATH) != OK:
         return                                         # no file yet: keep defaults
     var volume: float = cfg.get_value("audio", "master_volume", 1.0)   # last arg = default
+    var fullscreen: bool = cfg.get_value("video", "fullscreen", false)
 ```
 
 `load()` returns an error code (`OK` is 0). Always check it, since the first launch has no file.
@@ -71,6 +72,9 @@ func load_game() -> void:
     if not FileAccess.file_exists(SAVE_PATH):
         return
     var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if file == null:
+        push_error("Could not open save file")
+        return
     var data = JSON.parse_string(file.get_as_text())   # returns null on bad JSON
     if data == null:
         push_error("Corrupt save file")
@@ -156,7 +160,7 @@ Pros: typed fields, no manual dictionary keys. **Security caveat:** resource fil
 
 ### 9. Steps for a first export
 
-1. **Editor → Manage Export Templates → Download and Install.**
+1. **Editor → Manage Export Templates → Download and Install.** (The templates must match the editor version.)
 2. **Project → Export → Add…** and pick a platform (e.g. Windows Desktop).
 3. Fix any red errors shown in the dialog (missing templates, missing icon, etc.).
 4. Check the **Resources** tab: by default everything is exported. Use filters to exclude files such as documentation notes or source art.

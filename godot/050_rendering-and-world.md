@@ -1,6 +1,6 @@
 # Rendering and World
 
-**Index:** [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
 <a id="16-terrain"></a>
 ## 16. Terrain
@@ -47,7 +47,7 @@ Verify current status and Godot version support in the **AssetLib** (top of the 
 - **Zylann's HTerrain** (GDScript/C++): older, widely used heightmap terrain with painting and detail layers.
 - **Zylann's Voxel Tools**: voxel terrain, caves, digging, Minecraft-like or smooth voxel surfaces. Heavier but the only real option for destructible 3D terrain.
 
-**Installing an addon:** put it in `res://addons/`, then **Project -> Project Settings -> Plugins** and tick Enable. Some (GDExtension) need a platform binary matching your OS: check macOS support (Apple Silicon vs Intel) in the release notes before relying on one.
+**Installing an addon:** put it in `res://addons/`, then **Project → Project Settings → Plugins** and tick Enable. Some (GDExtension) need a platform binary matching your OS: check macOS support (Apple Silicon vs Intel) in the release notes before relying on one.
 
 ---
 
@@ -97,7 +97,7 @@ func _build_collision() -> void:
 - `create_trimesh_collision()` makes exact collision from the mesh. Fine for static terrain; for large grids prefer `HeightMapShape3D`.
 - The winding order (vertex order of each triangle) decides which side is visible. If the terrain looks invisible from above, reverse the order.
 
-This simple version has no chunking; for big worlds split into chunks and build them on a thread.
+This simple version has no chunking; for large worlds, split it into chunks and build them on a thread.
 
 ---
 

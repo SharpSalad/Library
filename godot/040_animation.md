@@ -1,6 +1,6 @@
 # Animation
 
-**Index:** [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
 <a id="3-animation"></a>
 ## 3. Animation
@@ -83,7 +83,7 @@ func stop_animation() -> void:
 
 Useful extras:
 
-- **`RESET` animation:** a special animation storing default values. Godot uses it to restore the node state in the editor so scrubbing doesn't leave things in a modified state.
+- **`RESET` animation:** a special animation storing default values. It helps restore node properties after previewing or scrubbing animations in the editor.
 - **Animation libraries:** group animations by name, useful when sharing sets across characters.
 - **Easing and interpolation:** each track has an interpolation mode (nearest, linear, cubic) and per-key easing curves.
 - **Root motion:** available for 3D in AnimationTree if your animations move the character.

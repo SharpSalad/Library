@@ -1,6 +1,6 @@
 # Scripting and Architecture
 
-**Index:** [Foundations](010_foundations.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [UI and Audio](060_ui-and-audio.md) · [Data and Delivery](070_data-and-delivery.md)
 
 <a id="6-coroutines-and-tweening"></a>
 ## 6. Coroutines and Tweening
@@ -65,7 +65,7 @@ For example, `create_timer(2.0, false, true, true)` waits two real seconds, paus
 If the signal carries data, `await` returns it:
 ```gdscript
 func ask_player() -> void:
-	var result = await dialog.choice_made   # whatever the signal emitted
+	var result: Variant = await dialog.choice_made   # whatever the signal emitted
 	print("Player chose ", result)
 ```
 
@@ -372,7 +372,10 @@ func load_level(path: String) -> void:
     if current_level:
         current_level.queue_free()          # remove the old level safely
         await current_level.tree_exited     # wait until it is really gone
-    var packed: PackedScene = load(path)
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_error("Could not load level: %s" % path)
+        return
     current_level = packed.instantiate()
     world.add_child(current_level)
 ```
@@ -527,7 +530,7 @@ A sequence that keeps you playable at every step. Do not build the framework bef
 
 ### 12. Where the files go
 
-Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout and explanations in [Godot Project Structure](010_foundations.md#10-project-structure): keep `main.tscn` in a main-scene feature folder alongside its script; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. the project structure section owns the layout; this note owns the scene lifecycle and responsibilities. Godot does not require these names, so adapt the source-of-truth example consistently rather than maintaining two competing trees.
+Do not create a separate gameflow-specific folder scheme. Follow the feature-based layout in [Godot Project Structure](010_foundations.md#10-project-structure): keep `main.tscn` with its script in a main-scene feature folder; keep level scenes under `levels/`, player and UI scenes in their corresponding feature folders, and globally registered scripts in `autoload/`. The project-structure section owns the layout; this note covers scene lifecycle and responsibilities. Godot does not require these names, so adapt the example consistently rather than maintaining competing trees.
 
 ### 13. Common pitfalls
 
@@ -733,6 +736,7 @@ extends CharacterBody3D
 
 With `class_name`, other scripts can write `var p: Player`, and the type appears in the editor's "Create Node" dialog. Without it, you would have to `preload` the script file to reference it.
 
+<a id="2-annotations-the-keywords"></a>
 ### 2. Annotations (the `@` keywords)
 
 Annotations are instructions to the engine/editor attached to the line below them.

@@ -1,6 +1,6 @@
 # UI and Audio
 
-**Index:** [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [Data and Delivery](070_data-and-delivery.md)
+**Index:** [Table of Contents](000_table-of-contents.md) · [Foundations](010_foundations.md) · [Scripting and Architecture](020_scripting-and-architecture.md) · [Gameplay and AI](030_gameplay-and-ai.md) · [Animation](040_animation.md) · [Rendering and World](050_rendering-and-world.md) · [Data and Delivery](070_data-and-delivery.md)
 
 <a id="18-ui"></a>
 ## 18. UI
@@ -49,7 +49,7 @@ An **anchor** pins a side of a control to a fraction of its parent's rectangle: 
 
 #### Containers (automatic layout)
 
-A **Container** takes control of its children's position and size. You don't place children by hand; the container does.
+A **Container** controls its children's positions and sizes. You do not place those children by hand; the container arranges them.
 
 - **`HBoxContainer` / `VBoxContainer`:** lay children out in a row / column.
 - **`GridContainer`:** a grid with a set number of `columns`.
@@ -163,7 +163,7 @@ In gameplay code, use `_unhandled_input` so clicks on UI don't also trigger game
 
 `get_tree().paused = true` freezes nodes whose **Process Mode** is *Inherit/Pausable*. Set your pause menu's **Process Mode to *When Paused*** (or *Always*) so it still works while the game is frozen.
 
-Set the node running this handler (or an ancestor) to **Process Mode: Always** if it must receive the key while paused; set the pause menu to **When Paused** so its controls remain interactive.
+Set the node running this handler (or an ancestor) to **Process Mode: Always** if it must receive the pause key while paused; set the pause menu to **When Paused** so its controls remain interactive.
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
